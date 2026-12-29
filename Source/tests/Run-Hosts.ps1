@@ -7,7 +7,7 @@ $tools=(Resolve-Path 'tmp/llvm-mingw-20261215-ucrt-x86_64/bin').Path
 $env:PATH=$tools+';'+$env:PATH
 & "$tools\windres.exe" --codepage=65001 -I Source -O coff -i Source/resources.rc -o tmp/build/live-resources.o
 if($LASTEXITCODE){throw "Resources failed"}
-& "$tools\clang++.exe" -std=c++17 -municode -O2 -Wall -Wextra -Werror -static Source/tests/live.cpp tmp/build/live-resources.o -o tmp/build/live.exe -loleacc -lcomctl32 -lgdi32 -luser32 -lshell32 -lole32 -loleaut32 -luuid -ladvapi32 -lcomdlg32 -luxtheme -lgdiplus
+& "$tools\clang++.exe" -std=c++17 -municode -O2 -Wall -Wextra -Werror -static Source/tests/live.cpp tmp/build/live-resources.o -o tmp/build/live.exe -loleacc -lcomctl32 -lgdi32 -luser32 -lshell32 -lole32 -loleaut32 -luuid -ladvapi32 -lcomdlg32 -luxtheme -lgdiplus -lwinhttp -lbcrypt -lwintrust -lcrypt32 -lversion
 if($LASTEXITCODE){throw "Compile failed"}
 $failed=@()
 $total=0

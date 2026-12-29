@@ -418,6 +418,25 @@ int uiTest(){
     eq(numberText(u->page),L"1");
     for(int i=1;i<=7;i++){
         u->show(i);
+        if(i==6){
+            eq(u->get(UpdateCheck),L"Kiểm tra cập nhật");
+            eq(IsWindowVisible(u->child(UpdateInstall))?L"visible":L"hidden",L"hidden");
+            eq(u->checked(UpdateAuto)?L"daily":L"off",L"daily");
+            SendMessageW(u->child(UpdateAuto),BM_CLICK,0,0);
+            eq(u->opts.checkUpdates?L"daily":L"off",L"off");
+            SendMessageW(u->child(UpdateAuto),BM_CLICK,0,0);
+            eq(u->opts.checkUpdates?L"daily":L"off",L"daily");
+            SendMessageW(u->child(UpdateCheck),BM_CLICK,0,0);
+            eq(u->updater.busy()?L"network":L"offline",L"offline");
+            u->updater.task=std::make_unique<updates::Task>();
+            u->updater.task->available=true;u->updater.status=L"Đã tải bản thử  ·  SHA-256 khớp  ·  Chưa ký số";
+            u->updateControls();
+            eq(IsWindowVisible(u->child(UpdateInstall))?u->get(UpdateInstall):L"missing",L"Cài và mở lại");
+            SendMessageW(u->child(UpdateInstall),BM_CLICK,0,0);
+            eq(u->updater.restart.waiting()?L"restart":L"no restart",L"no restart");
+            u->updater.stop();u->updater.status.clear();u->updateControls();
+            SetFocus(u->child(UpdateCheck));
+        }
         if(i==4){
             eq(u->checked(MicroClipboardMode)?L"on":L"off",L"on");
             bool global=u->opts.unicodeClipboard;
@@ -438,7 +457,7 @@ int uiTest(){
     }
     u->show(5);SendMessageW(u->child(Night),BM_CLICK,0,0);
     eq(u->opts.dark?L"dark":L"light",L"dark");
-    for(int i:{0,1,4,5,7}){
+    for(int i:{0,1,4,5,6,7}){
         u->show(i);
         RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
         capture(h,"page"+std::to_string(i+10));

@@ -89,6 +89,7 @@ inline S optionsText(const Options&o){
     SAVE(macros);SAVE(learning);SAVE(autoFix);SAVE(shortcuts);SAVE(perApp);SAVE(switchKey);
     SAVE(dark);SAVE(excel);SAVE(cad);SAVE(unicodeClipboard);SAVE(microClipboard);SAVE(microAutomation);SAVE(outputMode);SAVE(rememberInput);
     SAVE(sentenceLanguage);SAVE(rememberLanguage);
+    SAVE(checkUpdates);SAVE(lastUpdateCheck);
     t+=L"contextPrediction=1\r\n";
 #undef SAVE
     t+=L"[Macros]\r\n"+lines(o.macrosMap)+L"[Preferences]\r\n"+lines(o.preferences)+L"[Automatic]\r\n"+lines(o.automatic);
@@ -134,6 +135,12 @@ inline bool parseOptions(const S&text,Options&target){
     if(flags.count(L"detectenglish")){READFLAG(detectEnglish);}else o.detectEnglish=true;
     if(flags.count(L"sentencelanguage")){READFLAG(sentenceLanguage);}
     if(flags.count(L"rememberlanguage")){READFLAG(rememberLanguage);}
+    if(flags.count(L"checkupdates")){READFLAG(checkUpdates);}
+    if(flags.count(L"lastupdatecheck")){
+        const auto& value=flags.at(L"lastupdatecheck");
+        if(value.size()<=8&&value.find_first_not_of(L"0123456789")==S::npos)
+            o.lastUpdateCheck=wcstoul(value.c_str(),nullptr,10);
+    }
     if(flags.count(L"dark")){READFLAG(dark);}
     if(flags.count(L"excel")){READFLAG(excel);}
     if(flags.count(L"cad")){READFLAG(cad);}

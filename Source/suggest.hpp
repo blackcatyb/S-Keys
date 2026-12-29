@@ -12,6 +12,8 @@ struct Options{
     int switchKey=0;
     bool rememberInput=true,detectEnglish=true;
     bool sentenceLanguage=true,rememberLanguage=true;
+    bool checkUpdates=true;
+    unsigned lastUpdateCheck=0; // UTC hours. Never includes any input or application data.
     Table wordLanguages;
     Table inputMethods;
     // Per-editor decision. Entering or leaving a CAD window never mutates

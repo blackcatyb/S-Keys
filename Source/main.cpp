@@ -1,5 +1,6 @@
 #include "desktop.hpp"
 #include "preferences.hpp"
+#include "updates.hpp"
 #include "TSF/setup.hpp"
 #include "convert.hpp"
 #include "word.hpp"
@@ -66,6 +67,14 @@ struct UI{
     UnicodeClipboard clipboard;
     bool clipboardUsed=false,microDirect=false;
     Store store;
+    updates::Manager updater;
+    updates::Handle resumedMutex;
+    S resumeArgs;
+    void supportPage();
+    void updateControls();
+    void updateTimer();
+    void checkUpdate(bool manual);
+    void installUpdate();
     PreferenceWriter writer;
     bool saveFailed=false;
     Lexicon lex;
@@ -284,7 +293,8 @@ struct UI{
         if(page==Quick){panelButton(d);return;}
         int id=(int)d->CtlID;bool menu=id>=100&&id<108;
         bool active=id==((page==8||page==12)?101:(page==10||page==11)?104:page+100),pressed=d->itemState&ODS_SELECTED;
-        bool primary=id==LanguageSave||id==TSFInstall||id==LearnSave||id==Learned||id==Save||id==ToolRun||id==Apply||id==Folder||id==Switch||id==Email||id==WordScan||id==WordFix;
+        bool primary=id==LanguageSave||id==TSFInstall||id==LearnSave||id==Learned||id==Save||id==ToolRun||id==Apply||id==Folder||id==Switch||id==WordScan||id==WordFix||
+            id==UpdateInstall||(id==UpdateCheck&&!updater.ready());
         HDC dc=d->hDC;RECT r=d->rcItem;bool over=hoverCtrl==d->hwndItem;
         fill(dc,r,SURFACE);
         if(menu){
@@ -301,7 +311,9 @@ struct UI{
             text(dc,r,get(id),fg,navFont,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
             DeleteObject(navFont);
         }else{
-            COLORREF base=primary?TEAL:id==MainMenu&&!menuOpen?SURFACE:MINT;
+            bool disabled=(d->itemState&ODS_DISABLED)!=0;
+            if(disabled)primary=pressed=over=false;
+            COLORREF base=disabled?BG:primary?TEAL:id==MainMenu&&!menuOpen?SURFACE:MINT;
             if(id==ResetTest&&icons.loaded)base=over?MINT:SURFACE;
             rounded(dc,r,px(8),pressed?DEEP:over?mix(base,primary?WHITE:TEAL,10):base,id==MainMenu?RULE:CLR_INVALID);
             if(id==MainMenu){
@@ -318,7 +330,7 @@ struct UI{
                     glyph(dc,slot,0xE72B,px(16),pressed?WHITE:ACCENT);
                 r.left+=px(27);
             }
-            text(dc,r,get(id),pressed||primary?WHITE:id==MainMenu?INK:ACCENT,bold,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|DT_CENTER);
+            text(dc,r,get(id),disabled?MUTED:pressed||primary?WHITE:id==MainMenu?INK:ACCENT,bold,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|DT_CENTER);
         }
         if(d->itemState&ODS_FOCUS){InflateRect(&r,-3,-3);DrawFocusRect(d->hDC,&r);}
     }
@@ -505,6 +517,7 @@ inline UI* u=nullptr;
 }
 #include "learned.hpp"
 #include "language_panel.hpp"
+#include "support.hpp"
 #include "TSF/panel.hpp"
 #include "methods_panel.hpp"
 #include "panel.hpp"
@@ -727,19 +740,7 @@ void UI::show(int n){
         button(Export,L"Sao lưu INI",224,488,147);button(Import,L"Khôi phục từ INI",384,488,181);
         box(Night,L"Giao diện tối",opts.dark,642,491,170);
         box(StartWindows,L"Khởi động cùng Windows và thu xuống khay",!testing&&LoginLaunch::on(),224,541,588);break;
-    case 6:{
-        auto info=[&](int y,S k,S v,int h=26){label(k,224,y,166,h,15,ACCENT,true);label(v,395,y,420,h,15,INK);};
-        info(126,L"Phần mềm",L"S-Keys • Bộ gõ tiếng Việt");
-        info(163,L"Phiên bản",version()+L"   (Windows x64)");
-        info(200,L"Nhà phát triển",L"Vũ Hà Sơn");
-        info(237,L"Thông tin liên hệ",L"vuhason91@gmail.com");
-        info(274,L"Tính năng chính",L"Gõ Telex và VNI, nhận diện Anh – Việt theo câu, từ điển cá nhân, gợi ý, rà soát Word, gõ tắt và chuyển mã.",68);
-        info(349,L"Yêu cầu hệ thống",L"Windows 10 x64 trở lên, CPU 2 nhân, RAM 4 GB, ổ đĩa trống 30 MB.",54);
-        info(412,L"Loại bản quyền",L"Bản miễn phí");
-        button(Email,L"Gửi email hỗ trợ",224,466,187);button(Website,L"Nguồn từ điển",429,466,173);
-        button(EnglishLicense,L"Giấy phép CMUdict",612,466,200);
-        label(L"Tiếng Việt từ Wiktionary qua Kaikki.org  ·  Tiếng Anh từ CMUdict",224,529,590,29,14,MUTED);
-        break;}
+    case 6:supportPage();break;
     case 7:
         label(L"Tài liệu đang mở trong Word",224,123,585,24,15,ACCENT,true);
         combo(WordList,{L"Nhấn Tìm tài liệu để liệt kê cửa sổ Word"},0,224,158,425);
@@ -796,7 +797,19 @@ void UI::configure(){
     reset();save();syncMode();
 }
 void UI::command(int id,int event){
-    if(editing)return;
+    if(editing||updater.restart.waiting())return;
+    if(page==6&&event==BN_CLICKED){
+        if(id==UpdateAuto){
+            opts.checkUpdates=checked(UpdateAuto);
+            if(!opts.checkUpdates&&!updater.manual&&updater.worker.joinable())updater.task->http.cancel=true;
+            save();updateControls();
+            if(!testing&&!updater.busy())SetTimer(win,12,15000,nullptr);
+            return;
+        }
+        if(id==UpdateCheck){checkUpdate(true);return;}
+        if(id==UpdateInstall){installUpdate();return;}
+        if(id==UpdateWeb){if(!testing)ShellExecuteW(win,L"open",updates::releases,nullptr,nullptr,SW_SHOWNORMAL);return;}
+    }
     auto dirty=[&](){return languageDirty()||lessonDirty()||(child(Pairs)&&get(Pairs)!=(page==2?ruleText():lines(opts.apps)));};
     if(page==4&&(id==TSFPage||id==MethodsPage)&&event==BN_CLICKED){
         if(!dirty()||ask(L"Bỏ thay đổi chưa lưu trong danh sách ứng dụng?"))show(id==MethodsPage?11:10);
@@ -1584,10 +1597,15 @@ LRESULT UI::wnd(HWND h,UINT m,WPARAM w,LPARAM l){
         if(!testing){Shell_NotifyIconW(NIM_DELETE,&ni);finishSaves();}
         PostQuitMessage(0);return 0;
     case Tray:
+        if(updater.restart.waiting())return 0;
+        if(l==NIN_BALLOONUSERCLICK&&updater.ready()){
+            command(106,BN_CLICKED);ShowWindow(win,SW_RESTORE);SetForegroundWindow(win);return 0;
+        }
         if(l==WM_LBUTTONUP)toggle();
         if(l==WM_RBUTTONUP&&!testing)popupMenu(true);
         return 0;
     case WM_TIMER:
+        if(w==12){if(!testing)updateTimer();return 0;}
         if(w==UnicodeClipboard::timer){clipboard.tick();return 0;}
         if(w==1&&!popupActive){
             auto now=GetTickCount64();
@@ -1637,10 +1655,12 @@ int UI::run(int cmd){
     if(!testing){
         store.locate();
         if(!store.load(opts)){
+            if(!resumeArgs.empty())return 2;
             msg(L"Không đọc được S-Keys.ini. Tệp chưa bị ghi đè. Hãy kiểm tra định dạng UTF-8 hoặc khôi phục bản sao lưu.",true);return 2;
         }
         std::error_code ec;
         if(!fs::exists(store.config(),ec)&&!store.save(opts)){
+            if(!resumeArgs.empty())return 2;
             msg(L"Không thể ghi vào D:\\AppData\\S-Keys. Vui lòng chọn thư mục dữ liệu khác.",true);
             auto path=chooseFolder(nullptr);
             if(path.empty()||!store.relocate(path,opts)){msg(L"Chưa lưu được cấu hình, S-Keys sẽ đóng.",true);return 2;}
@@ -1648,7 +1668,10 @@ int UI::run(int cmd){
     }
     loadMode();
     lex.build(asset(20),asset(21),asset(22),asset(25),asset(26),asset(29),asset(32));
-    if(lex.size()<6000||lex.english.size()<110000||lex.autoPairs.size()!=approvedCount||!lex.contextCount()){msg(L"Tài nguyên từ điển chưa được đóng gói đúng.",true);return 3;}
+    if(lex.size()<6000||lex.english.size()<110000||lex.autoPairs.size()!=approvedCount||!lex.contextCount()){
+        if(resumeArgs.empty())msg(L"Tài nguyên từ điển chưa được đóng gói đúng.",true);
+        return 3;
+    }
     auto dc=GetDC(nullptr);dpi=GetDeviceCaps(dc,LOGPIXELSX);ReleaseDC(nullptr,dc);
     RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
     monitorDpi=dpi;dpi=fitDpi(monitorDpi,work);
@@ -1682,9 +1705,19 @@ int UI::run(int cmd){
 #ifdef SK_QA
     if(testing)return uiTest();
 #endif
+    if(!resumeArgs.empty()){
+        // The new process has loaded its settings, dictionaries and windows.
+        // Hand over the desktop mutex only now, before installing any hooks.
+        if(!updates::resume(resumeArgs))return 5;
+        resumedMutex.h=CreateMutexW(nullptr,FALSE,L"Local\\S-Keys.Desktop");
+        if(!resumedMutex.h||GetLastError()==ERROR_ALREADY_EXISTS)return 5;
+        updater.status=L"Đã cập nhật thành công lên phiên bản "+version()+L".";
+        show(6);
+    }
     checker.start();trayRebuild=RegisterWindowMessageW(L"TaskbarCreated");notify(true);
     focusHook=SetWinEventHook(EVENT_OBJECT_FOCUS,EVENT_OBJECT_FOCUS,nullptr,changedFocus,0,0,WINEVENT_OUTOFCONTEXT|WINEVENT_SKIPOWNPROCESS);
     SetTimer(win,1,55,nullptr);SetTimer(win,3,30000,nullptr);SetTimer(win,5,5000,nullptr);
+    SetTimer(win,12,15000,nullptr);
     updateTarget();
     if(cmd!=SW_HIDE){ShowWindow(win,cmd);UpdateWindow(win);}
     MSG m;
@@ -1718,7 +1751,10 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR args,int n){
 #ifdef SK_QA
         app.testing=true;
 #endif
-        HANDLE mutex=CreateMutexW(nullptr,FALSE,app.testing?L"Local\\S-Keys.QA":L"Local\\S-Keys.Desktop");
+#if !defined(SK_QA) && !defined(SK_LIVE)
+        if(args&&S(args).compare(0,10,L"--updated ")==0)app.resumeArgs=args;
+#endif
+        HANDLE mutex=app.resumeArgs.empty()?CreateMutexW(nullptr,FALSE,app.testing?L"Local\\S-Keys.QA":L"Local\\S-Keys.Desktop"):nullptr;
         if(mutex&&GetLastError()==ERROR_ALREADY_EXISTS){
             HWND h=FindWindowW(L"SKeysWindow",nullptr);if(h&&!login){PostMessageW(h,WM_COMMAND,Open,0);}
         }else rc=app.run(login?SW_HIDE:n);

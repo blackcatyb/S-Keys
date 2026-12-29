@@ -1,0 +1,98 @@
+name: S-Keys Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skeys-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      publish: ${{ steps.check.outputs.publish }}
+      digest: ${{ steps.check.outputs.digest }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Build and run offline tests
+        shell: cmd
+        run: Build.bat -UItest
+      - name: Match release notes to the verified executable
+        id: check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Item Release/S-Keys.exe).VersionInfo.FileVersion
+          if ($version -notmatch '^\d{1,4}\.\d{1,4}\.\d{1,4}$') { throw 'Invalid release version' }
+          $digest = (Get-FileHash Release/S-Keys.exe -Algorithm SHA256).Hash
+          $tag = "v$version"
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "digest=$digest" >> $env:GITHUB_OUTPUT
+          Write-Host "$tag  $digest"
+          $notes = "docs/releases/$tag.md"
+          if (Test-Path -LiteralPath $notes) {
+            if (!(Select-String -LiteralPath $notes -Pattern "^SHA-256 +$digest$" -Quiet)) {
+              Write-Warning 'No matching release approval. Automatic publication skipped.'
+              return
+            }
+            Copy-Item -LiteralPath $notes -Destination Release/notes.md
+            "publish=true" >> $env:GITHUB_OUTPUT
+          }
+      - name: Store verified release files
+        if: steps.check.outputs.publish == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: verified-release
+          path: |
+            Release/S-Keys.exe
+            Release/notes.md
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: verify
+    if: github.repository == 'blackcatyb/S-Keys' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: verified-release
+      - name: Publish once from the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          SHA256: ${{ needs.verify.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]]
+          [[ "$SHA256" =~ ^[0-9A-F]{64}$ ]]
+          echo "$SHA256  S-Keys.exe" | sha256sum --check
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists. Keeping the published asset."
+            exit 0
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "Refusing to change a pre-existing tag."
+            exit 1
+          fi
+          latest=$(gh release view --json tagName --jq .tagName)
+          [[ "$TAG" != "$latest" && "$(printf '%s\n%s\n' "$latest" "$TAG" | sort -V | tail -1)" = "$TAG" ]]
+          gh release create "$TAG" S-Keys.exe --target "$GITHUB_SHA" --title "S-Keys ${TAG#v} · Bộ gõ tiếng Việt cho Windows" --notes-file notes.md --latest
+          gh release view "$TAG" --json url,assets

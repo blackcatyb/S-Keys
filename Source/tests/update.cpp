@@ -1,0 +1,110 @@
+#include "../storage.hpp"
+#ifdef SK_OLD_FIXTURE
+#undef SK_VERSION
+#define SK_VERSION "0.0.1"
+#endif
+#include "../updates.hpp"
+#include <iostream>
+
+using namespace sk;
+using namespace sk::updates;
+namespace {
+int passed=0;
+void expect(bool ok,const char* msg){
+    if(!ok){std::cerr<<"Update test failed: "<<msg<<"\n";exit(2);}
+    ++passed;
+}
+std::string change(std::string text,View a,View b){
+    auto pos=text.find(a);expect(pos!=std::string::npos,"fixture input");
+    return text.replace(pos,a.size(),b);
+}
+void protocols(){
+    auto bytes=Bytes{'a','b','c'};
+    auto digest=sha256(bytes);
+    expect(digest=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","BCrypt SHA-256");
+    std::string asset=R"({"name":"S-Keys.exe","size":3,"digest":"sha256:)"+digest+
+        R"(","browser_download_url":"https://github.com/blackcatyb/S-Keys/releases/download/v1.8.10/S-Keys.exe","state":"uploaded"})";
+    std::string data=R"({"body":"\"tag_name\":\"v9.9.9\" \u00fa","draft":false,"prerelease":false,"tag_name":"v1.8.10","assets":[{"name":"notes"},)"+asset+"]}";
+    Release r;
+    expect(parseRelease(data,r)&&r.newer("1.8.9")&&!r.newer("1.8.10")&&!r.newer("1.9.0"),"version order");
+    expect(verifyBytes(bytes,r),"matching bytes");
+    bytes[0]='A';expect(!verifyBytes(bytes,r),"tampering");
+    bytes.pop_back();expect(!verifyBytes(bytes,r),"truncated bytes");
+    for(auto bad:{"1.2","0.4.0.3","1.-2.3","1.2.3-rc","1.8.0001","1.8.10000","1.8.","1.2.3/../x",""}){
+        Version v;expect(!parseVersion(bad,v),"invalid version");
+    }
+    for(auto invalid:{change(data,"false","true"),change(data,"prerelease\":false","prerelease\":true"),
+        change(data,"v1.8.10","v1.8.10-beta"),change(data,"sha256:","md5:"),change(data,"size\":3","size\":0"),
+        change(data,"size\":3","size\":9999999999"),change(data,"size\":3","size\":3.1"),
+        change(data,"blackcatyb","other"),change(data,"uploaded","starter"),change(data,"S-Keys.exe","test.exe"),
+        change(data,"digest","no_hash"),change(data,digest,"abc"),change(data,"https:","http:"),
+        change(data,"\"draft\":false","\"draft\":true,\"draft\":false"),change(data,asset,asset+","+asset),
+        change(data,"download/v1.8.10","download/v2.0.0"),data+"garbage",data.substr(0,data.size()-1),
+        std::string(maxMetadata+1,'{')})expect(!parseRelease(invalid,r),"invalid release");
+    S host,path;
+    expect(splitEndpoint(latest,false,host,path)&&host==L"api.github.com","metadata endpoint");
+    expect(splitEndpoint(L"https://release-assets.githubusercontent.com/a?b=c",true,host,path),"asset CDN");
+    for(auto url:{L"http://github.com/test",L"https://github.com.other.com/x",L"https://github.com@evil.com/a",
+        L"https://release-assets.githubusercontent.com:8080/a",L"https://github.com/a\r\nheader",L"file:///abc"})
+        expect(!splitEndpoint(url,true,host,path)&&!splitEndpoint(url,false,host,path),"reject redirect");
+    Signer absent{true,{}},untrusted{},key{false,{1}},other{false,{2}};
+    expect(absent.accepts(absent)&&absent.accepts(key)&&!absent.accepts(untrusted),"unsigned upgrade");
+    expect(key.accepts(key)&&!key.accepts(absent)&&!key.accepts(other)&&!untrusted.accepts(key),"signer continuity");
+    Options options,read;
+    auto old=optionsText(options);
+    for(auto key:{L"checkUpdates=1\r\n",L"lastUpdateCheck=0\r\n"})old.erase(old.find(key),wcslen(key));
+    expect(parseOptions(old,read)&&due(read,100),"upgrade old settings");
+    options.lastUpdateCheck=80;options.checkUpdates=false;
+    expect(parseOptions(optionsText(options),read)&&!due(read,120)&&read.lastUpdateCheck==80,"opt out");
+    read.checkUpdates=true;
+    expect(!due(read,103)&&due(read,104)&&due(read,10),"daily interval and clock reset");
+    Manager probe;probe.task=std::make_unique<Task>();probe.task->http.cancel=true;
+    expect(!probe.task->http.get(latest,maxMetadata,bytes),"cancellation");
+    expect(!resume(L"--updated 1 invalid"),"invalid handover");
+}
+int integration(std::string action){
+    auto dir=executable().parent_path();
+    if(action=="--github"){
+        Task t;t.run();
+        if(!t.error.empty())std::cerr<<utf8(t.error)<<"\n";
+        expect(t.available&&t.package.pinned(),"real release download, SHA, version, trust");
+        std::cout<<t.package.release.tag<<" "<<t.package.release.size<<" "<<t.package.release.digest<<"\n";
+        return 0;
+    }
+    // Only run in the dedicated test directory. Never start a network download in these tests.
+    expect(dir.filename()==L"restart-test"&&executable().filename()==L"fixture.exe","disposable fixture");
+    std::ifstream f(dir/L"next.exe",std::ios::binary);
+    Bytes payload((std::istreambuf_iterator<char>(f)),{});
+    Package p;auto& r=p.release;r.size=unsigned(payload.size());r.digest=sha256(payload);
+    r.tag="v"+utf8(version());expect(parseVersion(utf8(version()),r.value),"target version");
+    auto bad=r.value;bad[2]++;p.release.value=bad;
+    expect(!p.stage(payload,executable()).empty(),"reject false product version");p.discard();
+    expect(parseVersion(utf8(version()),r.value),"restore version");
+    auto err=p.stage(payload,executable());
+    if(!err.empty())std::cerr<<utf8(err)<<"\n";
+    expect(err.empty()&&p.pinned(),"stage fixture");
+    Restart flow;err=flow.start(p);
+    if(!err.empty())std::cerr<<utf8(err)<<"\n";
+    expect(err.empty(),"swap");
+    while(flow.waiting()){
+        if(flow.poll(err)){
+            expect(action=="--success","unexpected restart");
+            std::cout<<"New process ready\n";return 0;
+        }
+        Sleep(30);
+    }
+    expect(action=="--fail"&&!err.empty()&&product(executable(),Version{0,0,1}),"restore on early exit");
+    std::cout<<"Rollback verified\n";return 0;
+}
+}
+int main(int argc,char** argv){
+    if(argc==4&&std::string(argv[1])=="--updated"){
+        auto dir=executable().parent_path();
+        if(dir.filename()!=L"restart-test"||fs::exists(dir/L"fail.flag"))return 3;
+        S args=L"--updated "+wide(argv[2],int(strlen(argv[2])))+L" "+wide(argv[3],int(strlen(argv[3])));
+        if(!resume(args))return 4;
+        return saveText(dir/L"success.txt",L"OK")?0:5;
+    }
+    if(argc==2)return integration(argv[1]);
+    protocols();std::cout<<"Update protocol: "<<passed<<" passed, 0 failed\n";return 0;
+}

@@ -42,7 +42,7 @@ try {
      $cpu=if($bits -eq 64){'x86_64'}else{'i686'}
      & "$cpu-w64-mingw32-windres.exe" --codepage=65001 -I Source -O coff -i Source/TSF/service.rc -o "tmp/build/tip$bits.o"
      if($LASTEXITCODE){throw 'service resource failed'}
-     & "$cpu-w64-mingw32-clang++.exe" -std=c++17 -static -O2 -Wall -Wextra -Werror -s -shared Source/TSF/service.cpp Source/TSF/service.def "tmp/build/tip$bits.o" -o "tmp/build/SKeysTSF$bits.dll" '-Wl,--kill-at' -luser32 -lole32 -loleaut32 -luuid -ladvapi32
+     & "$cpu-w64-mingw32-clang++.exe" -std=c++17 -static -O2 -Wall -Wextra -Werror -s -shared Source/TSF/service.cpp Source/TSF/service.def "tmp/build/tip$bits.o" -o "tmp/build/SKeysTSF$bits.dll" '-Wl,--kill-at,--no-insert-timestamp' -luser32 -lole32 -loleaut32 -luuid -ladvapi32
      if($LASTEXITCODE){throw "TSF $bits failed"}
     }
     if($UItest){
@@ -56,7 +56,9 @@ try {
     }
     & "$tool\windres.exe" --codepage=65001 -I Source -O coff -i Source/resources.rc -o tmp/build/resources.o
     if($LASTEXITCODE){throw 'Resources failed'}
-    $flags=@('-std=c++17','-static','-O2','-Wall','-Wextra','-Werror','-s')
+    $flags=@('-std=c++17','-static','-O2','-Wall','-Wextra','-Werror','-s','-Wl,--no-insert-timestamp')
+    $updateLibs=@('-lwinhttp','-lbcrypt','-lwintrust','-lcrypt32','-lversion')
+    if($UItest){. "$PSScriptRoot\tests\Update.ps1"}
     $argsUI=@('-municode','-mwindows','Source/main.cpp','tmp/build/resources.o','-lcomctl32','-lgdi32','-luser32','-lshell32','-lole32','-loleaut32','-luuid','-ladvapi32','-lcomdlg32','-loleacc','-luxtheme','-lgdiplus')
     & "$tool\clang++.exe" @flags Source/tests/engine.cpp tmp/build/resources.o -o tmp/build/test.exe -ladvapi32
     if($LASTEXITCODE){throw 'Compile test failed'}
@@ -69,14 +71,17 @@ try {
         if($LASTEXITCODE){throw 'Compile clipboard checks failed'}
         & "$build\cliptest.exe"
         if($LASTEXITCODE){throw "Isolated clipboard checks failed ($LASTEXITCODE)"}
-        & "$tool\clang++.exe" @flags -DSK_QA @argsUI -o tmp/build/qa.exe
+        & "$tool\clang++.exe" @flags -DSK_QA @argsUI @updateLibs -o tmp/build/qa.exe
         if($LASTEXITCODE){throw 'Compile UI test failed'}
         $qa=Start-Process "$build\qa.exe" -PassThru -WindowStyle Hidden
-        if(!$qa.WaitForExit(20000) -or $qa.ExitCode){throw 'UI checks failed. See tmp/build/ui.log'}
+        if(!$qa.WaitForExit(60000) -or $qa.ExitCode){throw 'UI checks failed. See tmp/build/ui.log'}
         Get-Content -LiteralPath "$build\ui.log" -Encoding utf8
     }
-    & "$tool\clang++.exe" @flags @argsUI -o tmp/build/S-Keys.exe
+    & "$tool\clang++.exe" @flags @argsUI @updateLibs -o tmp/build/S-Keys.exe
     if($LASTEXITCODE){throw 'Application build failed'}
+    if($env:SKEYS_SIGN_THUMBPRINT){
+        & "$PSScriptRoot\Sign.ps1" -File "$build\S-Keys.exe" -Thumbprint $env:SKEYS_SIGN_THUMBPRINT
+    }
     & "$build\roundtrip.exe" 'tmp\build\S-Keys.exe'
     if($LASTEXITCODE){throw 'Bundled assets, input or undo checks failed'}
     $exe=Get-Item "$build\S-Keys.exe"

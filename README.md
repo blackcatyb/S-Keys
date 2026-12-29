@@ -4,10 +4,16 @@
 <p align="center">
   <a href="https://github.com/blackcatyb/S-Keys/releases/latest/download/S-Keys.exe"><b>Tải S-Keys.exe</b></a> ·
   <a href="https://github.com/blackcatyb/S-Keys/releases">Các phiên bản</a> ·
-  <a href="docs/kiem-thu-1.8.9.md">Kết quả kiểm thử</a> ·
+  <a href="docs/kiem-thu-1.8.10.md">Kết quả kiểm thử</a> ·
   <a href="https://github.com/blackcatyb/S-Keys/issues">Báo lỗi</a>
 </p>
-<p align="center">Phiên bản <!-- current -->1.8.9 · Windows 10/11 x64 · Bản miễn phí · Hoạt động ngoại tuyến</p>
+<p align="center">Phiên bản <!-- current -->1.8.10 · Windows 10/11 x64 · Bản miễn phí · Hoạt động ngoại tuyến</p>
+
+## Cập nhật từ GitHub
+
+**Đang dùng 1.8.9 hoặc cũ hơn?** Hãy [tải EXE mới](https://github.com/blackcatyb/S-Keys/releases/latest/download/S-Keys.exe), thoát S-Keys và thay tệp cũ một lần. Từ bản **1.8.10**, mở **Bảng điều khiển → Cài đặt khác → Menu → [Hỗ trợ](docs/ui-1.8.10/support-6.png)** rồi chọn **Kiểm tra cập nhật**.
+
+S-Keys tự kiểm tra và tải bản ổn định mới mỗi ngày khi có kết nối. Sau khi xác minh tệp, chọn **Cài và mở lại** rồi xác nhận. Bạn có thể tắt kiểm tra tự động để gõ hoàn toàn ngoại tuyến. [Xem chi tiết về xác minh, phục hồi và ký số](docs/kiem-thu-1.8.10.md).
 
 ## Bắt đầu trong một phút
 
@@ -52,17 +58,17 @@ Cấu hình mặc định nằm trong `D:\AppData\S-Keys`. Bạn có thể đổ
 
 Bộ gõ bỏ qua ô mật khẩu và mã xác thực khi nhận diện được. Ô tự vẽ, ứng dụng chạy ở quyền cao hơn và từ chuyên ngành có thể cần xử lý riêng. Nếu gặp lỗi, hãy ghi phiên bản Windows, ứng dụng, kiểu gõ, chuỗi phím mẫu, kết quả nhận được và kết quả mong muốn.
 
-**Cấu hình đề xuất** gồm Windows 10/11 x64, CPU 2 nhân, RAM 4 GB và 30 MB trống cho ứng dụng. Bản [1.8.9](https://github.com/blackcatyb/S-Keys/releases/tag/v1.8.9) chưa ký số. Có thể kiểm tra tệp đã tải bằng PowerShell trong thư mục chứa EXE.
+**Cấu hình đề xuất** gồm Windows 10/11 x64, CPU 2 nhân, RAM 4 GB và 30 MB trống cho ứng dụng. Bản [1.8.10](https://github.com/blackcatyb/S-Keys/releases/tag/v1.8.10) chưa ký số. Có thể kiểm tra tệp đã tải bằng PowerShell trong thư mục chứa EXE.
 
 ```powershell
 Get-FileHash .\S-Keys.exe -Algorithm SHA256
 ```
 
-SHA-256 của **S-Keys.exe 1.8.9** (7.948.800 byte) là `7D63942F6916519BDDF0AADAB1337E3916304D2739DFCCB94037E5F32CF5C9FE`.
+SHA-256 của **S-Keys.exe 1.8.10** (8.011.264 byte) là `2E785E1E0935C2BDD1357347CC6DBB286B3F94C06C3B2F1F94F6E0641B94F03C`.
 
 ## Biên dịch từ mã nguồn
 
-Tải [mã nguồn 1.8.9](https://github.com/blackcatyb/S-Keys/archive/refs/tags/v1.8.9.zip), giải nén và mở PowerShell tại thư mục có `Build.bat`.
+Tải [mã nguồn 1.8.10](https://github.com/blackcatyb/S-Keys/archive/refs/tags/v1.8.10.zip), giải nén và mở PowerShell tại thư mục có `Build.bat`.
 
 ```powershell
 .\Build.bat -UItest
@@ -78,11 +84,16 @@ Lần biên dịch đầu cần Internet để tải LLVM-MinGW nếu máy chưa
 
 <!-- updates -->
 
+### 1.8.10 · 29/12/2026
+
+- Thêm kiểm tra và tải bản cập nhật từ GitHub trong Hỗ trợ, xác nhận trước khi cài, khôi phục khi bản mới không mở được và tự động kiểm thử phát hành.
+- Đạt 64 kiểm tra cập nhật, 460 kiểm tra giao diện và hai tình huống khởi động lại thành công hoặc phải khôi phục. [Kết quả và giới hạn](docs/kiem-thu-1.8.10.md) · [Ghi chú phát hành](docs/releases/v1.8.10.md)
+
 ### 1.8.9 · 28/12/2026
 
 - Nhận diện Anh – Việt theo ngữ cảnh câu, ghi nhớ cách gõ từng từ bằng Shift + Esc và thêm trang quản lý từ điển Anh – Việt cá nhân.
 
-**Đề xuất tiếp theo** là cho phép đặt ngoại lệ theo cụm từ để giữ nguyên `send now` ngay cả khi đã ghim `now` thành **nơ**.
+**Đề xuất tiếp theo** là hiển thị ghi chú phiên bản và cho phép hẹn nhắc lại ngay trong Hỗ trợ.
 
 ## Hỗ trợ
 
