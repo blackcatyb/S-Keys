@@ -21,6 +21,8 @@ Từ **1.8.11**, trong **Hỗ trợ → Thay đổi và khôi phục**, bạn c�
 
 S-Keys tự kiểm tra và tải bản ổn định mới mỗi ngày khi có kết nối. Sau khi xác minh tệp, chọn **Cài và mở lại** rồi xác nhận. Bạn có thể tắt kiểm tra tự động để gõ hoàn toàn ngoại tuyến. [Xem chi tiết về xác minh, phục hồi và ký số](docs/kiem-thu-1.8.10.md).
 
+Khi [thử cập nhật và khôi phục](https://github.com/blackcatyb/S-Keys/actions/workflows/windows.yml), máy ảo tạm dùng một desktop ẩn và chỉ thao tác trên cửa sổ khớp với cả tệp EXE và nhóm tiến trình thử.
+
 ## Bắt đầu trong một phút
 
 1. Tải [S-Keys.exe](https://github.com/blackcatyb/S-Keys/releases/latest/download/S-Keys.exe) và lưu ở thư mục bạn muốn dùng lâu dài. Từ điển đã nằm trong EXE. Nếu đang dùng bản cũ, nhấp phải biểu tượng **V/E** và chọn **Thoát S-Keys** trước khi thay tệp.

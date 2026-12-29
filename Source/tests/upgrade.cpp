@@ -15,13 +15,23 @@ static std::string env(const char* key){auto p=getenv(key);return p?p:"";}
 static fs::path target;
 static HANDLE job=nullptr;
 static DWORD owner(HWND h){DWORD pid=0;GetWindowThreadProcessId(h,&pid);return pid;}
+static bool onTestDesktop(HWND h){
+    if(!sktest::privateDesktop())return false;
+    HWND wanted=h;
+    EnumDesktopWindows(GetThreadDesktop(GetCurrentThreadId()),[](HWND window,LPARAM arg)->BOOL{
+        auto& match=*reinterpret_cast<HWND*>(arg);
+        if(window!=match)return TRUE;
+        match=nullptr;return FALSE;
+    },reinterpret_cast<LPARAM>(&wanted));
+    return !wanted;
+}
 static bool own(HWND h){
-    if(!h||!IsWindow(h))return false;
-    DWORD pid=0;auto tid=GetWindowThreadProcessId(h,&pid);
-    if(!tid||sktest::objectName(GetThreadDesktop(tid))!=sktest::objectName(GetThreadDesktop(GetCurrentThreadId())))return false;
-    auto proc=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,pid);if(!proc)return false;
-    DWORD n=32768;wchar_t buf[32768]{};
-    bool ok=QueryFullProcessImageNameW(proc,0,buf,&n)&&!_wcsicmp(buf,target.c_str());
+    if(!h||!onTestDesktop(h))return false;
+    auto pid=owner(h);
+    auto proc=OpenProcess(PROCESS_QUERY_INFORMATION,FALSE,pid);if(!proc)return false;
+    DWORD n=32768;wchar_t buf[32768]{};BOOL contained=FALSE;
+    bool ok=IsProcessInJob(proc,job,&contained)&&contained&&QueryFullProcessImageNameW(proc,0,buf,&n)&&
+        !_wcsicmp(fs::path(buf).make_preferred().c_str(),target.c_str());
     CloseHandle(proc);return ok;
 }
 static S readField(HWND h){
@@ -31,6 +41,22 @@ static S readField(HWND h){
     return buf;
 }
 static S status(HWND h){return readField(GetDlgItem(h,UpdateInfo));}
+static void reportWindows(){
+    if(!sktest::privateDesktop())return;
+    EnumDesktopWindows(GetThreadDesktop(GetCurrentThreadId()),[](HWND window,LPARAM)->BOOL{
+        wchar_t cls[128]{};
+        GetClassNameW(window,cls,128);
+        if(wcscmp(cls,L"SKeysWindow")&&wcscmp(cls,L"#32770"))return TRUE;
+        std::cerr<<"Test desktop window "<<utf8(cls)<<" pid="<<owner(window)
+            <<" visible="<<IsWindowVisible(window)<<" verified="<<own(window)<<"\n";
+        if(own(window)){
+            std::cerr<<utf8(status(window))<<"\n";
+            if(!wcscmp(cls,L"#32770"))for(HWND c=GetWindow(window,GW_CHILD);c;c=GetWindow(c,GW_HWNDNEXT))
+                std::cerr<<utf8(readField(c)).substr(0,500)<<"\n";
+        }
+        return TRUE;
+    },0);
+}
 static void command(HWND h,int id){
     require(sktest::privateDesktop()&&own(h),"test window outside private desktop");
     auto ctrl=GetDlgItem(h,id);
@@ -40,16 +66,21 @@ static void command(HWND h,int id){
 template<class T> static void waitFor(T predicate,const char* label,int seconds=25){
     auto end=GetTickCount64()+seconds*1000;
     while(GetTickCount64()<end){if(predicate())return;Sleep(100);}
-    require(false,label);
+    reportWindows();require(false,label);
 }
-static HWND appWindow(DWORD previous=0){
+static HWND appWindow(DWORD previous=0,HANDLE started=nullptr){
     HWND found=nullptr;
     waitFor([&]{
+        if(started&&WaitForSingleObject(started,0)==WAIT_OBJECT_0){
+            DWORD code=0;GetExitCodeProcess(started,&code);
+            std::cerr<<"Original EXE exited with "<<code<<"\n";
+            require(false,"original release stopped before showing its window");
+        }
         auto h=FindWindowW(L"SKeysWindow",nullptr);
         if(!h||owner(h)==previous||!own(h)||!IsWindowVisible(h))return false;
         found=h;return true;
     },"application not visible on isolated desktop",45);
-    std::cout<<"Verified SKeysWindow pid="<<owner(found)<<" desktop="<<utf8(sktest::objectName(GetThreadDesktop(GetWindowThreadProcessId(found,nullptr))))<<"\n";
+    std::cout<<"Verified SKeysWindow pid="<<owner(found)<<" desktop="<<utf8(sktest::objectName(GetThreadDesktop(GetCurrentThreadId())))<<"\n";
     return found;
 }
 static std::string fileDigest(){
@@ -106,7 +137,7 @@ int main(int argc,char** argv){
     require(argc==4&&env("GITHUB_ACTIONS")=="true"&&env("SK_TEST_RUNNER")=="github-hosted"&&
         env("GITHUB_REPOSITORY")=="blackcatyb/S-Keys"&&sktest::privateDesktop(),"requires a fresh hosted VM and isolated desktop");
     require(integrityBand(GetCurrentProcess())==2,"test runner must have normal integrity");
-    auto root=fs::absolute("tmp/build/upgrade");
+    auto root=fs::absolute(L"tmp\\build\\upgrade").lexically_normal();
     target=root/L"S-Keys.exe";S old=wide(argv[1],int(strlen(argv[1])));
     std::string oldHash=argv[2],newHash=argv[3];
     require(fileDigest()==oldHash&&newHash.size()==64,"prior package hash");
@@ -124,10 +155,13 @@ int main(int argc,char** argv){
     require(job&&SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits)),"test process cleanup");
     S desktop=sktest::objectName(GetProcessWindowStation())+L"\\"+sktest::objectName(GetThreadDesktop(GetCurrentThreadId()));
     STARTUPINFOW si{};si.cb=sizeof(si);si.lpDesktop=desktop.data();PROCESS_INFORMATION pi{};
+    si.dwFlags=STARTF_USESHOWWINDOW;si.wShowWindow=SW_SHOWNORMAL;
+    std::cout<<"Starting prior release in "<<utf8(desktop)<<" from "<<utf8(target.wstring())<<"\n";
     require(CreateProcessW(target.c_str(),nullptr,nullptr,nullptr,FALSE,0,nullptr,root.c_str(),&si,&pi),"start prior official EXE");
     require(AssignProcessToJobObject(job,pi.hProcess),"contain release test");
-    CloseHandle(pi.hThread);CloseHandle(pi.hProcess);
-    auto first=appWindow();require(owner(first)==pi.dwProcessId,"prior pid");
+    CloseHandle(pi.hThread);
+    auto first=appWindow(0,pi.hProcess);require(owner(first)==pi.dwProcessId,"prior pid");
+    CloseHandle(pi.hProcess);
     command(first,106);waitDownload(first,L"v"+version());
     consent(first,version(),newHash,false);
     require(own(first)&&fileDigest()==oldHash,"declining must keep old application");
