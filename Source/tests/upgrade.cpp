@@ -171,6 +171,16 @@ int main(int argc,char** argv){
     retained(store);
     std::cout<<"UPGRADE PASS "<<utf8(old)<<" -> "<<SK_VERSION<<" "<<newHash<<" "<<utf8(status(next))<<"\n";
     waitFor([&]{return visible(next,UpdateDetails);},"support page after upgrade");
+    require(visible(next,UpdateHistory),"support history button");
+    command(next,UpdateHistory);
+    waitFor([&]{return visible(next,HistoryVersions)&&visible(next,HistoryLocal)&&visible(next,HistoryNotes);},"history page");
+    auto rows=readField(GetDlgItem(next,HistoryLocal));
+    require(rows.find(old+L" → "+version())!=S::npos,"upgraded release pair in local history");
+    require(readField(GetDlgItem(next,HistoryNotes)).find(L"Tạm dừng")!=S::npos,"current release in history");
+    require(SendMessageW(GetDlgItem(next,HistoryVersions),CB_GETCOUNT,0,0)>=13,"previous versions in offline history");
+    std::cout<<"HISTORY PASS "<<utf8(rows)<<"\n";
+    command(next,UpdateBack);
+    waitFor([&]{return visible(next,UpdateDetails);},"return to support");
     command(next,UpdateDetails);
     waitFor([&]{return visible(next,UpdateRestore)&&visible(next,UpdateNotes);},"local backup and release notes");
     require(readField(GetDlgItem(next,UpdateRestore)).find(old)!=S::npos,"restore button version");
@@ -191,6 +201,8 @@ int main(int argc,char** argv){
     auto newerPid=owner(next);consent(next,old,oldHash,true);
     auto restored=appWindow(newerPid);require(fileDigest()==oldHash,"rollback EXE digest");
     retained(store);std::cout<<"RESTORE PASS "<<SK_VERSION<<" -> "<<utf8(old)<<" "<<oldHash<<"\n";
+    S log;
+    require(readText(store.dir/L"Updates"/L"history.txt",log)&&log.find(L"Đã yêu cầu khôi phục")!=S::npos,"local history survived rollback");
     command(restored,Quit);waitFor([&]{return !IsWindow(restored);},"exit test copy");
     CloseHandle(job);return 0;
 }

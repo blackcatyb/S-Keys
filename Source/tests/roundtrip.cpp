@@ -13,7 +13,7 @@ static bool packaged(const char* path){
         {27,"tmp/build/SKeysTSF64.dll"},{28,"tmp/build/SKeysTSF32.dll"},{29,"Include/context.txt"},
         {30,"Source/Icon/navigation-1.8.1.png"},{31,"Source/Icon/navigation-1.8.2.png"},
         {32,"Include/english.txt"},{33,"Include/CMUdict-LICENSE.txt"},
-        {34,"Include/whats-new.txt"},{35,"tmp/build/rollback.txt"}
+        {34,"Include/whats-new.txt"},{35,"tmp/build/rollback.txt"},{36,"Include/update-history.txt"}
     };
     bool ok=true;
     for(auto [id,source]:assets){

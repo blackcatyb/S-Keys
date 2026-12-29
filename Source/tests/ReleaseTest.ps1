@@ -39,3 +39,7 @@ if($LASTEXITCODE){throw 'Could not compile upgrade test'}
 if($LASTEXITCODE){throw "Published upgrade test failed ($LASTEXITCODE)"}
 if((Get-FileHash -LiteralPath $target).Hash -ne $oldHash){throw 'Restored EXE differs from the original release'}
 Write-Host "PASS $from -> v$version -> $from. Both EXE files and the sample settings match."
+& "$tool\clang++.exe" -std=c++17 -O1 -Wall -Wextra -Werror -static -s Source/tests/transfer.cpp -o "$build\range-test.exe" -luser32 -ladvapi32 -lbcrypt -lwinhttp -lole32 -luuid
+if($LASTEXITCODE){throw 'Could not compile range test'}
+& "$build\range-test.exe" "v$version" $newHash
+if($LASTEXITCODE){throw "Resuming a real release download failed ($LASTEXITCODE)"}

@@ -81,6 +81,7 @@ struct Handle {
     ~Handle(){close();}
 };
 #include "rollback.hpp"
+#include "update_data.hpp"
 // Staging always uses an exclusive, new, same-directory temporary name.
 // Keep a read handle denying writes until the verified image has started.
 struct Package {
@@ -209,6 +210,9 @@ inline bool resume(const S& args,const fs::path& dataDir={},S* result=nullptr){
         try{
             auto saved=keepPrevious(old,dataDir);
             if(saved==Saved::Newer)*result=L"Đã khôi phục phiên bản "+version()+L".";
+            auto from=priorVersion(old);
+            if(!recordUpdate(dataDir,S(saved==Saved::Newer?L"Đã khôi phục   ":L"Đã cập nhật   ")+
+                (from.empty()?S{}:from+L" → ")+version()))*result+=L" Không lưu được lịch sử.";
             if(saved==Saved::Unknown)*result+=L" Bản trước không nằm trong danh sách đã xác minh.";
             if(saved==Saved::Error){
                 *result+=L" Không lưu được bản sao. Tệp cũ còn tại "+old.wstring();

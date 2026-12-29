@@ -5,5 +5,6 @@ enum Id { Open=50, Switch, Quit, Save=60, Apply, Folder, Export, Import, ClearLe
  LanguagePage, SentenceMode, RememberWord, LanguageList, LanguageSearch, LanguageKey, LanguageChoice,
  LanguageSave, LanguageRemove, LanguageBack, LanguageNew, LanguageStatus,
  UpdateCheck, UpdateAuto, UpdateInstall, UpdateInfo, UpdateWeb, UpdateDetails, UpdateBack,
- UpdateNotes, UpdateLabel, UpdateProgress, UpdateCount, UpdateLater, UpdateSkip, UpdateRestore};
+ UpdateNotes, UpdateLabel, UpdateProgress, UpdateCount, UpdateLater, UpdateSkip, UpdateRestore,
+ UpdatePause, UpdateCancel, UpdateRetry, UpdateHistory, HistoryVersions, HistoryNotes, HistoryLocal};
 }

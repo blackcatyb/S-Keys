@@ -420,6 +420,19 @@ int uiTest(){
         u->show(i);
         if(i==6){
             eq(u->get(UpdateCheck),L"Kiểm tra cập nhật");
+            eq(u->get(UpdateHistory),L"Lịch sử cập nhật");
+            u->command(UpdateHistory,BN_CLICKED);
+            eq(numberText(u->page),L"14");
+            eq(u->get(HistoryLocal).find(L"1.8.11 → 1.8.12")!=S::npos?L"local history":L"",L"local history");
+            eq(u->get(HistoryNotes).find(L"Tạm dừng")!=S::npos?L"notes":L"",L"notes");
+            eq(u->historyNotes.size()>=13?L"all versions":L"",L"all versions");
+            RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
+            capture(h,"history");
+            SendMessageW(u->child(HistoryVersions),CB_SETCURSEL,1,0);
+            u->command(HistoryVersions,CBN_SELCHANGE);
+            eq(u->get(HistoryNotes).find(L"24 giờ")!=S::npos?L"previous notes":L"",L"previous notes");
+            u->command(UpdateBack,BN_CLICKED);
+            eq(numberText(u->page),L"6");
             eq(IsWindowVisible(u->child(UpdateInstall))?L"visible":L"hidden",L"hidden");
             eq(u->checked(UpdateAuto)?L"daily":L"off",L"daily");
             SendMessageW(u->child(UpdateAuto),BM_CLICK,0,0);
@@ -434,12 +447,12 @@ int uiTest(){
             eq(IsWindowVisible(u->child(UpdateInstall))?u->get(UpdateInstall):L"missing",L"Cài và mở lại");
             SendMessageW(u->child(UpdateInstall),BM_CLICK,0,0);
             eq(u->updater.restart.waiting()?L"restart":L"no restart",L"no restart");
-            u->updater.tag=L"v"+version();u->updater.previous=L"v1.8.10";
+            u->updater.tag=L"v"+version();u->updater.previous=L"v1.8.11";
             u->updater.notes=updates::plainNotes(asset(34));
             u->updater.progress=100;u->updater.count=L"8,0 / 8,0 MB  ·  100%";
             u->command(UpdateDetails,BN_CLICKED);
             eq(u->get(UpdateLabel),L"Thay đổi trong v"+version());
-            eq(u->get(UpdateRestore),L"Khôi phục v1.8.10");
+            eq(u->get(UpdateRestore),L"Khôi phục v1.8.11");
             eq(numberText(int(SendMessageW(u->child(UpdateProgress),PBM_GETPOS,0,0))),L"100");
             eq(u->get(UpdateNotes).find(L"Khôi phục")!=S::npos?L"notes":L"bad",L"notes");
             RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
@@ -451,11 +464,38 @@ int uiTest(){
             u->updater.task->available=true;
             u->command(UpdateSkip,BN_CLICKED);eq(u->opts.skippedRelease,L"v"+version());
             u->opts.skippedRelease.clear();
-            u->updater.status=L"Đang tải bản thử từ GitHub…";u->updater.progress=63;
-            u->updater.count=L"5,0 / 8,0 MB  ·  63%";u->updateControls();
+            u->updater.task=std::make_unique<updates::Task>();
+            auto& transfer=*u->updater.task;
+            transfer.phase=updates::Phase::Downloading;transfer.package.release.size=8000000;
+            transfer.http.received=5040000;
+            u->updater.transferStatus(updates::Phase::Downloading);u->updateControls();
             eq(numberText(int(SendMessageW(u->child(UpdateProgress),PBM_GETPOS,0,0))),L"63");
+            eq(IsWindowVisible(u->child(UpdatePause))?u->get(UpdatePause):L"",L"Tạm dừng");
+            eq(IsWindowVisible(u->child(UpdateInstall))?L"early":L"hidden",L"hidden");
             RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
             capture(h,"progress-update");
+            SendMessageW(u->child(UpdatePause),BM_CLICK,0,0);
+            eq(u->updater.paused()?u->get(UpdatePause):L"",L"Tiếp tục");
+            eq(u->get(UpdateCount),L"5,0 / 8,0 MB  ·  63%");
+            u->command(UpdateBack,BN_CLICKED);
+            eq(u->get(UpdatePause),L"Tiếp tục");
+            u->command(UpdateDetails,BN_CLICKED);
+            eq(IsWindowVisible(u->child(UpdatePause))?u->get(UpdatePause):L"",L"Tiếp tục");
+            RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
+            capture(h,"paused");
+            u->command(UpdatePause,BN_CLICKED);
+            eq(u->updater.paused()?L"":u->get(UpdatePause),L"Tạm dừng");
+            transfer.http.retryAt=GetTickCount64()+15000;
+            u->updater.transferStatus(updates::Phase::Downloading);u->updateControls();
+            eq(IsWindowVisible(u->child(UpdateRetry))?u->get(UpdateRetry):L"",L"Thử lại ngay");
+            eq(u->get(UpdateInfo).find(L"gián đoạn")!=S::npos?L"retry":L"",L"retry");
+            RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
+            capture(h,"reconnect");
+            u->command(UpdateRetry,BN_CLICKED);
+            eq(u->updater.waiting()?L"":L"retry now",L"retry now");
+            u->command(UpdateCancel,BN_CLICKED);
+            eq(transfer.http.cancel&&transfer.http.discard?L"cancel":L"",L"cancel");
+            u->updater.stop();
             u->updater.previous.clear();u->updater.progress=0;u->updater.tag.clear();
             u->updater.count.clear();u->updater.notes.clear();u->updater.status.clear();
             u->command(UpdateBack,BN_CLICKED);eq(numberText(u->page),L"6");
@@ -482,7 +522,7 @@ int uiTest(){
     }
     u->show(5);SendMessageW(u->child(Night),BM_CLICK,0,0);
     eq(u->opts.dark?L"dark":L"light",L"dark");
-    for(int i:{0,1,4,5,6,7,13}){
+    for(int i:{0,1,4,5,6,7,13,14}){
         u->show(i);
         RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
         capture(h,"page"+std::to_string(i+10));

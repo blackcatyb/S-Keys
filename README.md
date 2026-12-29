@@ -4,18 +4,20 @@
 <p align="center">
   <a href="https://github.com/blackcatyb/S-Keys/releases/latest/download/S-Keys.exe"><b>Tải S-Keys.exe</b></a> ·
   <a href="https://github.com/blackcatyb/S-Keys/releases">Các phiên bản</a> ·
-  <a href="docs/kiem-thu-1.8.11.md">Kết quả kiểm thử</a> ·
+  <a href="docs/kiem-thu-1.8.12.md">Kết quả kiểm thử</a> ·
   <a href="https://github.com/blackcatyb/S-Keys/issues">Báo lỗi</a>
 </p>
-<p align="center">Phiên bản <!-- current -->1.8.11 · Windows 10/11 x64 · Bản miễn phí · Hoạt động ngoại tuyến</p>
+<p align="center">Phiên bản <!-- current -->1.8.12 · Windows 10/11 x64 · Bản miễn phí · Hoạt động ngoại tuyến</p>
 
 ## Cập nhật từ GitHub
 
-**Đang dùng 1.8.10?** Hãy chọn **Hỗ trợ → Kiểm tra cập nhật → Cài và mở lại** để S-Keys giữ bản sao của EXE trước khi nâng cấp. Chép đè EXE thủ công sẽ không tạo bản sao này.
+**Đang dùng 1.8.10 hoặc 1.8.11?** Chọn **Hỗ trợ → Kiểm tra cập nhật → Cài và mở lại** để giữ bản sao trước khi nâng cấp. Chép đè EXE thủ công sẽ không tạo bản sao này.
+
+Từ **1.8.12**, S-Keys giữ lại phần tải dở và tự thử lại khi mất mạng. Trong **Hỗ trợ**, bạn có thể tạm dừng, tiếp tục hoặc xem [lịch sử cập nhật](docs/ui-1.8.12/history.png) ngoại tuyến. Các nút tải mới xuất hiện từ lần tải bằng 1.8.12. [Hướng dẫn và giới hạn](docs/kiem-thu-1.8.12.md).
 
 Từ **1.8.11**, trong **Hỗ trợ → Thay đổi và khôi phục**, bạn có thể đọc ghi chú phiên bản, theo dõi số MB và phần trăm tải, hẹn nhắc sau 24 giờ, bỏ qua một phiên bản hoặc khôi phục bản sao đã xác minh. [Xem hướng dẫn và giới hạn](docs/kiem-thu-1.8.11.md).
 
-<p align="center"><img src="docs/ui-1.8.11/progress-update.png" width="650" alt="Minh họa tiến trình tải trên desktop thử nghiệm"></p>
+<p align="center"><img src="docs/ui-1.8.12/reconnect.png" width="650" alt="Minh họa trạng thái tự kết nối lại với dữ liệu thử"></p>
 
 **Đang dùng 1.8.9 hoặc cũ hơn?** Hãy [tải EXE mới](https://github.com/blackcatyb/S-Keys/releases/latest/download/S-Keys.exe), thoát S-Keys và thay tệp cũ một lần. Từ bản **1.8.10**, mở **Bảng điều khiển → Cài đặt khác → Menu → [Hỗ trợ](docs/ui-1.8.10/support-6.png)** rồi chọn **Kiểm tra cập nhật**.
 
@@ -66,17 +68,17 @@ Cấu hình mặc định nằm trong `D:\AppData\S-Keys`. Bạn có thể đổ
 
 Bộ gõ bỏ qua ô mật khẩu và mã xác thực khi nhận diện được. Ô tự vẽ, ứng dụng chạy ở quyền cao hơn và từ chuyên ngành có thể cần xử lý riêng. Nếu gặp lỗi, hãy ghi phiên bản Windows, ứng dụng, kiểu gõ, chuỗi phím mẫu, kết quả nhận được và kết quả mong muốn.
 
-**Cấu hình đề xuất** gồm Windows 10/11 x64, CPU 2 nhân, RAM 4 GB và 30 MB trống cho ứng dụng. Bản [1.8.11](https://github.com/blackcatyb/S-Keys/releases/tag/v1.8.11) chưa ký số. Có thể kiểm tra tệp đã tải bằng PowerShell trong thư mục chứa EXE.
+**Cấu hình đề xuất** gồm Windows 10/11 x64, CPU 2 nhân, RAM 4 GB và 30 MB trống cho ứng dụng. Bản [1.8.12](https://github.com/blackcatyb/S-Keys/releases/tag/v1.8.12) chưa ký số. Có thể kiểm tra tệp đã tải bằng PowerShell trong thư mục chứa EXE.
 
 ```powershell
 Get-FileHash .\S-Keys.exe -Algorithm SHA256
 ```
 
-SHA-256 của **S-Keys.exe 1.8.11** (8.049.664 byte) là `7AF7F1A4C123442D10712B9CCD98895C7DB6E51336CE0C0498C0ED3671088E72`.
+SHA-256 của **S-Keys.exe 1.8.12** (8.081.920 byte) là `43EAA779A87EB1FDC79B1C9B0B3D798C2E5E92CF05BC8A94D1AFFF02D42149CF`.
 
 ## Biên dịch từ mã nguồn
 
-Tải [mã nguồn 1.8.11](https://github.com/blackcatyb/S-Keys/archive/refs/tags/v1.8.11.zip), giải nén và mở PowerShell tại thư mục có `Build.bat`.
+Tải [mã nguồn 1.8.12](https://github.com/blackcatyb/S-Keys/archive/refs/tags/v1.8.12.zip), giải nén và mở PowerShell tại thư mục có `Build.bat`.
 
 ```powershell
 .\Build.bat -UItest
@@ -92,6 +94,11 @@ Lần biên dịch đầu cần Internet để tải LLVM-MinGW nếu máy chưa
 
 <!-- updates -->
 
+### 1.8.12 · 29/12/2026
+
+- Tạm dừng và tiếp tục tải, tự thử lại khi mất kết nối, xem lịch sử cập nhật trên máy và nội dung từng phiên bản trong Hỗ trợ.
+- Đạt 112 kiểm tra cập nhật và 487 kiểm tra giao diện trên desktop ẩn. Lượt tải thử từ GitHub nối lại thành công hai lần, khớp SHA-256. [Báo cáo và giới hạn](docs/kiem-thu-1.8.12.md) · [Ghi chú phát hành](docs/releases/v1.8.12.md)
+
 ### 1.8.11 · 29/12/2026
 
 - Hiển thị ghi chú và tiến trình tải, hẹn nhắc sau 24 giờ, bỏ qua từng phiên bản và khôi phục từ bản sao đã xác minh.
@@ -106,7 +113,7 @@ Lần biên dịch đầu cần Internet để tải LLVM-MinGW nếu máy chưa
 
 - Nhận diện Anh – Việt theo ngữ cảnh câu, ghi nhớ cách gõ từng từ bằng Shift + Esc và thêm trang quản lý từ điển Anh – Việt cá nhân.
 
-**Đề xuất tiếp theo** là kiểm tra dung lượng trước khi tải và cho phép xuất bản sao dự phòng.
+**Đề xuất tiếp theo** là kiểm tra dung lượng trước khi tải và cho phép xuất lịch sử cập nhật.
 
 ## Hỗ trợ
 

@@ -75,6 +75,9 @@ struct UI{
     S resumeArgs;
     void supportPage();
     void updatesPage();
+    List historyNotes;
+    void historyPage();
+    void logUpdate(const S& row);
     void updateControls();
     void updateTimer();
     void checkUpdate(bool manual);
@@ -206,7 +209,7 @@ struct UI{
     static bool isTab(int p){return p==0||p==1||p==4;}
     std::vector<RECT> choices;
     NOTIFYICONDATAW ni{};
-    const List pages={L"Bộ gõ",L"Gợi ý chính tả",L"Từ điển và gõ tắt",L"Chuyển mã",L"Ứng dụng",L"Cài đặt",L"Hỗ trợ",L"Rà soát Word",L"Lỗi đã học",L"",L"TSF và chẩn đoán",L"Phương thức nhập",L"Từ điển Anh – Việt",L"Cập nhật và khôi phục"};
+    const List pages={L"Bộ gõ",L"Gợi ý chính tả",L"Từ điển và gõ tắt",L"Chuyển mã",L"Ứng dụng",L"Cài đặt",L"Hỗ trợ",L"Rà soát Word",L"Lỗi đã học",L"",L"TSF và chẩn đoán",L"Phương thức nhập",L"Từ điển Anh – Việt",L"Cập nhật và khôi phục",L"Lịch sử cập nhật"};
 
     int px(int x)const{return MulDiv(x,dpi,96);}
     RECT rc(int x,int y,int w,int h)const{return {px(x),px(y),px(x+w),px(y+h)};}
@@ -298,7 +301,7 @@ struct UI{
         int id=(int)d->CtlID;bool menu=id>=100&&id<108;
         bool active=id==((page==8||page==12)?101:(page==10||page==11)?104:page+100),pressed=d->itemState&ODS_SELECTED;
         bool primary=id==LanguageSave||id==TSFInstall||id==LearnSave||id==Learned||id==Save||id==ToolRun||id==Apply||id==Folder||id==Switch||id==WordScan||id==WordFix||
-            id==UpdateInstall||(id==UpdateCheck&&!updater.ready());
+            id==UpdateInstall||(id==UpdatePause&&!updater.waiting())||id==UpdateRetry||(id==UpdateCheck&&!updater.ready());
         HDC dc=d->hDC;RECT r=d->rcItem;bool over=hoverCtrl==d->hwndItem;
         fill(dc,r,SURFACE);
         if(menu){
@@ -706,6 +709,7 @@ void UI::show(int n){
     case 11:methodsPage();break;
     case 12:languagePage();break;
     case 13:updatesPage();break;
+    case 14:historyPage();break;
     case 2:
         combo(Rules,{L"Bảng gõ tắt",L"Cụm gợi ý riêng",L"Giữ nguyên từ",L"Bỏ qua cặp gợi ý",L"Quy tắc tự sửa"},group,224,126,290);
         box(Macros,L"Bật gõ tắt bằng Space",opts.macros,540,125,270);
@@ -803,15 +807,30 @@ void UI::configure(){
 }
 void UI::command(int id,int event){
     if(editing||updater.restart.waiting())return;
-    if((page==6||page==13)&&event==BN_CLICKED){
+    if(page==14&&id==HistoryVersions&&event==CBN_SELCHANGE){
+        int index=choice(HistoryVersions);
+        if(index>=0&&size_t(index)<historyNotes.size())write(HistoryNotes,historyNotes[index]);
+        return;
+    }
+    if((page==6||page==13||page==14)&&event==BN_CLICKED){
+        if(id==UpdateHistory){show(14);return;}
+        if(id==UpdateBack){show(6);return;}
+        if(id==UpdatePause||id==UpdateRetry||id==UpdateCancel){
+            if(id==UpdatePause)updater.togglePause();
+            if(id==UpdateRetry&&updater.waiting())updater.task->http.resumeNow();
+            if(id==UpdateCancel)updater.cancelDownload();
+            if(updater.task&&updater.downloading())updater.transferStatus(updates::Phase::Downloading);
+            if(!testing&&updater.worker.joinable())SetTimer(win,12,100,nullptr);
+            updateControls();return;
+        }
         if(id==UpdateDetails&&page==6){show(13);return;}
-        if(id==UpdateBack&&page==13){show(6);return;}
         if(id==UpdateRestore&&page==13&&!testing&&!updater.busy()&&!updater.previous.empty()){
-            updater.begin(true,opts,store.dir);updateControls();SetTimer(win,12,100,nullptr);return;
+            updater.begin(true,opts,store.dir,true);updateControls();SetTimer(win,12,100,nullptr);return;
         }
         if((id==UpdateSkip||id==UpdateLater)&&page==13&&updater.ready()&&!updater.restoring&&!updater.busy()){
             const bool skip=id==UpdateSkip;
             updates::defer(opts,updater.tag,skip,updates::utcMinute());
+            logUpdate((skip?L"Bỏ qua   ":L"Hẹn lại sau 24 giờ   ")+updater.tag);
             updater.stop();updater.progress=0;updater.count.clear();
             updater.status=skip?L"Đã bỏ qua "+updater.tag+L". Kiểm tra thủ công để tải lại.":
                 L"Đã hoãn "+updater.tag+L" trong 24 giờ. Bạn vẫn có thể kiểm tra thủ công.";

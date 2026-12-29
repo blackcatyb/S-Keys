@@ -1,0 +1,12 @@
+1.8.11 · 29/12/2026|Đọc ghi chú thay đổi, xem tiến trình tải và chọn nhắc lại sau 24 giờ hoặc bỏ qua một phiên bản. Khôi phục phiên bản trước bằng bản sao đã xác minh trên máy.
+1.8.10 · 29/12/2026|Kiểm tra và tải bản mới từ GitHub. Hỏi trước khi cài và tự quay lại nếu bản mới không khởi động được.
+1.8.9 · 28/12/2026|Nhận diện tiếng Anh và tiếng Việt trong câu. Ghi nhớ cách gõ từng từ bằng Shift + Esc và quản lý lựa chọn trong từ điển cá nhân.
+1.8.8 · 28/12/2026|Hỗ trợ gõ w thành ư, ww thành w trong Telex. Nhúng từ điển tiếng Anh ngoại tuyến vào EXE.
+1.8.7 · 28/12/2026|Sửa lỗi gõ web thành ưeb hoặc uweb, xử lý Backspace và phân biệt phím w với dấu tiếng Việt.
+1.8.6 · 28/12/2026|Sửa cảnh báo chênh lệch quyền Windows khi mở Windows Search.
+1.8.5 · 26/12/2026|Ghi nhớ phương thức nhập theo ứng dụng và kiểm tra Text Editor trong MicroStation V8i.
+1.8.4 · 25/12/2026|Bổ sung cách nhập dự phòng cho Text Editor và nhận diện các ô nhập theo khả năng của ứng dụng.
+1.8.3 · 25/12/2026|Điều chỉnh biểu tượng theo tỷ lệ hiển thị. Sửa lỗi gõ đè trong Word Processor và nhập chữ ở Find/Replace Text của MicroStation V8i.
+1.8.2 · 25/12/2026|Đồng bộ biểu tượng Bảng điều khiển và Thoát S-Keys ở hai menu.
+1.8.1 · 25/12/2026|Bấm Menu lần hai để đóng, cải thiện tốc độ chuyển thẻ và đồng bộ biểu tượng trong Cài đặt khác.
+1.8.0 · 24/12/2026|Bố trí Cài đặt khác trên một trang. Tự chọn Unicode, TCVN3 hoặc VNI Windows theo phông chữ và hỗ trợ chọn thủ công.
