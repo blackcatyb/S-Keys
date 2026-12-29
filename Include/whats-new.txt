@@ -1,0 +1,8 @@
+Cập nhật và khôi phục
+
+• Đọc nội dung thay đổi ngay trong S-Keys, kể cả khi ngoại tuyến.
+• Theo dõi số MB đã nhận và phần trăm tải. S-Keys kiểm tra tệp trước khi cho phép cài.
+• Chọn Nhắc lại sau để hoãn 24 giờ, hoặc Bỏ qua bản này để chỉ nhận thông báo cho bản tiếp theo.
+• Khôi phục bản đã dùng trước khi nâng cấp nếu có bản sao đã xác minh. Không yêu cầu tải lại từ Internet.
+
+Bạn vẫn cần xác nhận trước khi cài đặt hoặc khôi phục.

@@ -90,6 +90,9 @@ inline S optionsText(const Options&o){
     SAVE(dark);SAVE(excel);SAVE(cad);SAVE(unicodeClipboard);SAVE(microClipboard);SAVE(microAutomation);SAVE(outputMode);SAVE(rememberInput);
     SAVE(sentenceLanguage);SAVE(rememberLanguage);
     SAVE(checkUpdates);SAVE(lastUpdateCheck);
+    if(o.remindMinute){SAVE(remindMinute);}
+    if(!o.skippedRelease.empty())t+=L"skippedRelease="+o.skippedRelease+L"\r\n";
+    if(!o.deferredRelease.empty())t+=L"deferredRelease="+o.deferredRelease+L"\r\n";
     t+=L"contextPrediction=1\r\n";
 #undef SAVE
     t+=L"[Macros]\r\n"+lines(o.macrosMap)+L"[Preferences]\r\n"+lines(o.preferences)+L"[Automatic]\r\n"+lines(o.automatic);
@@ -136,6 +139,18 @@ inline bool parseOptions(const S&text,Options&target){
     if(flags.count(L"sentencelanguage")){READFLAG(sentenceLanguage);}
     if(flags.count(L"rememberlanguage")){READFLAG(rememberLanguage);}
     if(flags.count(L"checkupdates")){READFLAG(checkUpdates);}
+    auto releaseFlag=[&](const S& k){
+        auto val=flags[k];
+        return val.size()>=6&&val.size()<=15&&val.front()=='v'&&
+            val.find_first_not_of(L"0123456789.",1)==S::npos?val:S{};
+    };
+    o.skippedRelease=releaseFlag(L"skippedrelease");
+    o.deferredRelease=releaseFlag(L"deferredrelease");
+    if(flags.count(L"remindminute")){
+        const auto& value=flags.at(L"remindminute");
+        if(value.size()<=9&&value.find_first_not_of(L"0123456789")==S::npos)
+            o.remindMinute=wcstoul(value.c_str(),nullptr,10);
+    }
     if(flags.count(L"lastupdatecheck")){
         const auto& value=flags.at(L"lastupdatecheck");
         if(value.size()<=8&&value.find_first_not_of(L"0123456789")==S::npos)

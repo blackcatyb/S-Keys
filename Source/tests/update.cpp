@@ -1,4 +1,5 @@
 #include "../storage.hpp"
+#include "private_desktop.hpp"
 #ifdef SK_OLD_FIXTURE
 #undef SK_VERSION
 #define SK_VERSION "0.0.1"
@@ -27,6 +28,14 @@ void protocols(){
     std::string data=R"({"body":"\"tag_name\":\"v9.9.9\" \u00fa","draft":false,"prerelease":false,"tag_name":"v1.8.10","assets":[{"name":"notes"},)"+asset+"]}";
     Release r;
     expect(parseRelease(data,r)&&r.newer("1.8.9")&&!r.newer("1.8.10")&&!r.newer("1.9.0"),"version order");
+    expect(r.notes==L"\"tag_name\":\"v9.9.9\" ú","escaped Vietnamese notes");
+    auto rich=change(data,R"(\u00fa)",R"(\u0110\u1ed5i m\u1edbi\n- G\u00f5 \ud83d\udcdd)");
+    Release display;
+    expect(parseRelease(rich,display)&&display.notes.find(L"Đổi mới\n- Gõ 📝")!=S::npos,"Unicode and surrogate pairs");
+    expect(!parseRelease(change(rich,R"(\udcdd)","a"),display),"reject lone surrogate");
+    expect(plainNotes(L"### Mới\n- **Gõ** [thử](https://example.invalid)") == L"Mới\r\n• Gõ thử\r\n","plain notes");
+    expect(plainNotes(S(18000,L'a')).size()<16100,"bounded notes");
+    expect(megabytes(1500000)==L"1,5","progress units");
     expect(verifyBytes(bytes,r),"matching bytes");
     bytes[0]='A';expect(!verifyBytes(bytes,r),"tampering");
     bytes.pop_back();expect(!verifyBytes(bytes,r),"truncated bytes");
@@ -57,6 +66,18 @@ void protocols(){
     options.lastUpdateCheck=80;options.checkUpdates=false;
     expect(parseOptions(optionsText(options),read)&&!due(read,120)&&read.lastUpdateCheck==80,"opt out");
     read.checkUpdates=true;
+    Options mutedOptions,again;
+    defer(mutedOptions,L"v1.8.12",false,3000);
+    expect(parseOptions(optionsText(mutedOptions),again)&&muted(again,L"v1.8.12",false,4439)&&
+        !muted(again,L"v1.8.12",false,4440)&&remindDue(again,4440)&&!remindDue(again,4439),"24h reminder");
+    expect(!muted(again,L"v1.8.12",true,3040)&&!muted(again,L"v1.8.13",false,3040),"manual/newer bypass");
+    defer(mutedOptions,L"v1.8.12",true,3000);
+    expect(parseOptions(optionsText(mutedOptions),again)&&muted(again,L"v1.8.12",false,100000)&&
+        !muted(again,L"v1.8.13",false,4000)&&!muted(again,L"v1.8.12",true,4000),"persist skip for one tag");
+    Release pinned;pinned.tag="v1.8.10";pinned.value={1,8,10};
+    pinned.digest="2e785e1e0935c2bdd1357347cc6dbb286b3f94c06c3b2f1f94f6e0641b94f03c";
+    expect(approvedOlder(pinned,SK_VERSION)&&!approvedOlder(pinned,"1.8.10"),"only approved older builds");
+    pinned.digest[0]='0';expect(!approvedOlder(pinned,SK_VERSION),"reject changed digest");
     expect(!due(read,103)&&due(read,104)&&due(read,10),"daily interval and clock reset");
     Manager probe;probe.task=std::make_unique<Task>();probe.task->http.cancel=true;
     expect(!probe.task->http.get(latest,maxMetadata,bytes),"cancellation");
@@ -98,6 +119,7 @@ int integration(std::string action){
 }
 }
 int main(int argc,char** argv){
+    if(!sktest::privateDesktop())return 91;
     if(argc==4&&std::string(argv[1])=="--updated"){
         auto dir=executable().parent_path();
         if(dir.filename()!=L"restart-test"||fs::exists(dir/L"fail.flag"))return 3;

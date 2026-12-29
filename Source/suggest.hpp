@@ -14,6 +14,8 @@ struct Options{
     bool sentenceLanguage=true,rememberLanguage=true;
     bool checkUpdates=true;
     unsigned lastUpdateCheck=0; // UTC hours. Never includes any input or application data.
+    S skippedRelease,deferredRelease;
+    unsigned remindMinute=0;
     Table wordLanguages;
     Table inputMethods;
     // Per-editor decision. Entering or leaving a CAD window never mutates

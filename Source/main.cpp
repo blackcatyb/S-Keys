@@ -1,4 +1,7 @@
 #include "desktop.hpp"
+#ifdef SK_QA
+#include "tests/private_desktop.hpp"
+#endif
 #include "preferences.hpp"
 #include "updates.hpp"
 #include "TSF/setup.hpp"
@@ -71,6 +74,7 @@ struct UI{
     updates::Handle resumedMutex;
     S resumeArgs;
     void supportPage();
+    void updatesPage();
     void updateControls();
     void updateTimer();
     void checkUpdate(bool manual);
@@ -202,7 +206,7 @@ struct UI{
     static bool isTab(int p){return p==0||p==1||p==4;}
     std::vector<RECT> choices;
     NOTIFYICONDATAW ni{};
-    const List pages={L"Bộ gõ",L"Gợi ý chính tả",L"Từ điển và gõ tắt",L"Chuyển mã",L"Ứng dụng",L"Cài đặt",L"Hỗ trợ",L"Rà soát Word",L"Lỗi đã học",L"",L"TSF và chẩn đoán",L"Phương thức nhập",L"Từ điển Anh – Việt"};
+    const List pages={L"Bộ gõ",L"Gợi ý chính tả",L"Từ điển và gõ tắt",L"Chuyển mã",L"Ứng dụng",L"Cài đặt",L"Hỗ trợ",L"Rà soát Word",L"Lỗi đã học",L"",L"TSF và chẩn đoán",L"Phương thức nhập",L"Từ điển Anh – Việt",L"Cập nhật và khôi phục"};
 
     int px(int x)const{return MulDiv(x,dpi,96);}
     RECT rc(int x,int y,int w,int h)const{return {px(x),px(y),px(x+w),px(y+h)};}
@@ -701,6 +705,7 @@ void UI::show(int n){
     case 10:tipPage();break;
     case 11:methodsPage();break;
     case 12:languagePage();break;
+    case 13:updatesPage();break;
     case 2:
         combo(Rules,{L"Bảng gõ tắt",L"Cụm gợi ý riêng",L"Giữ nguyên từ",L"Bỏ qua cặp gợi ý",L"Quy tắc tự sửa"},group,224,126,290);
         box(Macros,L"Bật gõ tắt bằng Space",opts.macros,540,125,270);
@@ -798,7 +803,20 @@ void UI::configure(){
 }
 void UI::command(int id,int event){
     if(editing||updater.restart.waiting())return;
-    if(page==6&&event==BN_CLICKED){
+    if((page==6||page==13)&&event==BN_CLICKED){
+        if(id==UpdateDetails&&page==6){show(13);return;}
+        if(id==UpdateBack&&page==13){show(6);return;}
+        if(id==UpdateRestore&&page==13&&!testing&&!updater.busy()&&!updater.previous.empty()){
+            updater.begin(true,opts,store.dir);updateControls();SetTimer(win,12,100,nullptr);return;
+        }
+        if((id==UpdateSkip||id==UpdateLater)&&page==13&&updater.ready()&&!updater.restoring&&!updater.busy()){
+            const bool skip=id==UpdateSkip;
+            updates::defer(opts,updater.tag,skip,updates::utcMinute());
+            updater.stop();updater.progress=0;updater.count.clear();
+            updater.status=skip?L"Đã bỏ qua "+updater.tag+L". Kiểm tra thủ công để tải lại.":
+                L"Đã hoãn "+updater.tag+L" trong 24 giờ. Bạn vẫn có thể kiểm tra thủ công.";
+            save();updateControls();return;
+        }
         if(id==UpdateAuto){
             opts.checkUpdates=checked(UpdateAuto);
             if(!opts.checkUpdates&&!updater.manual&&updater.worker.joinable())updater.task->http.cancel=true;
@@ -806,7 +824,7 @@ void UI::command(int id,int event){
             if(!testing&&!updater.busy())SetTimer(win,12,15000,nullptr);
             return;
         }
-        if(id==UpdateCheck){checkUpdate(true);return;}
+        if(id==UpdateCheck){if(!testing&&page==6)show(13);checkUpdate(true);return;}
         if(id==UpdateInstall){installUpdate();return;}
         if(id==UpdateWeb){if(!testing)ShellExecuteW(win,L"open",updates::releases,nullptr,nullptr,SW_SHOWNORMAL);return;}
     }
@@ -1599,7 +1617,8 @@ LRESULT UI::wnd(HWND h,UINT m,WPARAM w,LPARAM l){
     case Tray:
         if(updater.restart.waiting())return 0;
         if(l==NIN_BALLOONUSERCLICK&&updater.ready()){
-            command(106,BN_CLICKED);ShowWindow(win,SW_RESTORE);SetForegroundWindow(win);return 0;
+            command(106,BN_CLICKED);if(page==6)show(13);
+            ShowWindow(win,SW_RESTORE);SetForegroundWindow(win);return 0;
         }
         if(l==WM_LBUTTONUP)toggle();
         if(l==WM_RBUTTONUP&&!testing)popupMenu(true);
@@ -1651,7 +1670,7 @@ LRESULT UI::wnd(HWND h,UINT m,WPARAM w,LPARAM l){
 static LRESULT CALLBACK mainProc(HWND h,UINT m,WPARAM w,LPARAM l){return u->wnd(h,m,w,l);}
 static LRESULT CALLBACK hintProc(HWND h,UINT m,WPARAM w,LPARAM l){return u->floatWnd(h,m,w,l);}
 int UI::run(int cmd){
-    INITCOMMONCONTROLSEX cc={sizeof(cc),ICC_STANDARD_CLASSES|ICC_WIN95_CLASSES};InitCommonControlsEx(&cc);
+    INITCOMMONCONTROLSEX cc={sizeof(cc),ICC_STANDARD_CLASSES|ICC_WIN95_CLASSES|ICC_PROGRESS_CLASS};InitCommonControlsEx(&cc);
     if(!testing){
         store.locate();
         if(!store.load(opts)){
@@ -1708,10 +1727,9 @@ int UI::run(int cmd){
     if(!resumeArgs.empty()){
         // The new process has loaded its settings, dictionaries and windows.
         // Hand over the desktop mutex only now, before installing any hooks.
-        if(!updates::resume(resumeArgs))return 5;
+        if(!updates::resume(resumeArgs,store.dir,&updater.status))return 5;
         resumedMutex.h=CreateMutexW(nullptr,FALSE,L"Local\\S-Keys.Desktop");
         if(!resumedMutex.h||GetLastError()==ERROR_ALREADY_EXISTS)return 5;
-        updater.status=L"Đã cập nhật thành công lên phiên bản "+version()+L".";
         show(6);
     }
     checker.start();trayRebuild=RegisterWindowMessageW(L"TaskbarCreated");notify(true);
@@ -1738,6 +1756,9 @@ int UI::run(int cmd){
 }
 int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR args,int n){
     using namespace sk;
+#ifdef SK_QA
+    if(!sktest::privateDesktop())return 91;
+#endif
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
 #if !defined(SK_QA) && !defined(SK_LIVE)
     if(args&&(S(args)==L"--install-tsf"||S(args)==L"--remove-tsf")){

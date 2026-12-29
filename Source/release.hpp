@@ -29,6 +29,7 @@ inline bool parseVersion(View text,Version& v){
 struct Release {
     Version value{};
     std::string tag,digest;
+    S notes;
     unsigned size=0;
     S name()const{return wide(tag.c_str(),int(tag.size()));}
     S url()const{return S(releases)+L"/download/"+name()+L"/S-Keys.exe";}
@@ -49,6 +50,15 @@ class Json {
     bool take(char c){if(head()!=c)return false;++i;return true;}
     bool digit(){if(head()<'0'||head()>'9')return false;++i;return true;}
     void digits(){need(digit());while(digit()){}}
+    unsigned codeUnit(){
+        unsigned val=0;
+        for(int n=0;n<4;n++){
+            char a=head();need(a!=0);++i;
+            auto x=View("0123456789abcdefABCDEF").find(a);
+            need(x!=View::npos);val=16*val+(x>=16?x-6:x);
+        }
+        return val;
+    }
     std::string str(){
         need(take('"'));std::string result;
         while(!take('"')){
@@ -56,17 +66,20 @@ class Json {
             if(!take('\\')){result+=s[i++];continue;}
             char c=head();need(c!=0);++i;
             if(c=='u'){
-                unsigned val=0;
-                for(int n=0;n<4;n++){
-                    char a=head();need(a!=0);++i;
-                    auto x=View("0123456789abcdefABCDEF").find(a);
-                    need(x!=View::npos);val=16*val+(x>=16?x-6:x);
+                auto val=codeUnit();
+                S decoded(1,wchar_t(val));
+                if(val>=0xd800&&val<=0xdbff){
+                    need(take('\\')&&take('u'));
+                    auto trail=codeUnit();need(trail>=0xdc00&&trail<=0xdfff);
+                    decoded+=wchar_t(trail);
+                }else{
+                    need(val<0xdc00||val>0xdfff);
                 }
-                // Only ASCII fields and keys are consumed by this protocol.
-                result+=val<128?char(val):'?';
+                result+=utf8(decoded);
             }else{
-                need(View("\"\\/bfnrt").find(c)!=View::npos);
-                result+=c=='/'||c=='"'||c=='\\'?c:'?';
+                auto index=View("\"\\/bfnrt").find(c);
+                need(index!=View::npos);
+                result+="\"\\/\b\f\n\r\t"[index];
             }
         }
         return result;
@@ -121,6 +134,10 @@ inline bool parseRelease(View json,Release& out){
         auto root=Json(json).object();
         if(root.at("draft")!="false"||root.at("prerelease")!="false")return false;
         Release r;r.tag=Json(root.at("tag_name")).text();
+        if(root.count("body")&&root.at("body")!="null"){
+            auto body=Json(root.at("body")).text();
+            r.notes=wide(body.data(),int(body.size()));
+        }
         if(r.tag.empty()||r.tag[0]!='v'||!parseVersion(View(r.tag).substr(1),r.value))return false;
         for(auto item:Json(root.at("assets")).array()){
             auto asset=Json(item).object();

@@ -51,7 +51,7 @@ struct LanguageSwitch {
 // entry or write a startup shortcut under the profile's AppData folder.
 struct LoginLaunch {
 #ifdef SK_QA
-    static constexpr auto key=L"Software\\S-Keys\\LoginTestOnly";
+    static constexpr auto key=L"Software\\S-Keys-LoginTestOnly";
 #else
     static constexpr auto key=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 #endif

@@ -38,6 +38,7 @@ inline bool splitEndpoint(const S& url,bool redirect,S& host,S& path){
 struct Transfer {
     std::atomic<bool> cancel{false};
     std::atomic<int> percent{0};
+    std::atomic<unsigned> received{0};
     DWORD status=0;
     bool get(S url,size_t limit,Bytes& bytes){
         const bool api=url==latest;
@@ -76,7 +77,7 @@ struct Transfer {
                 if(!n)return api?!bytes.empty():bytes.size()==limit;
                 if(n>limit-bytes.size())return false;
                 bytes.insert(bytes.end(),chunk,chunk+n);
-                if(!api)percent=int(bytes.size()*100/limit);
+                if(!api){received=unsigned(bytes.size());percent=int(bytes.size()*100/limit);}
             }
             return false;
         }

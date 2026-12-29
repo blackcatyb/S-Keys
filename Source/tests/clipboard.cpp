@@ -1,6 +1,7 @@
 // Run only on a newly created, non-interactive window station. Never replace
 // data on the interactive desktop as part of build or automated testing.
 #include "../desktop.hpp"
+#include "private_desktop.hpp"
 #include <iostream>
 using namespace sk;
 
@@ -96,14 +97,13 @@ static int run(){
     std::cout<<"Private clipboard: "<<total-errors<<" passed, "<<errors<<" failed\n";return errors?5:0;
 }
 int main(){
-    auto interactive=GetProcessWindowStation();
-    S name=L"SKeysQA"+std::to_wstring(GetCurrentProcessId())+L"_"+std::to_wstring(GetTickCount64());
+    if(!sktest::privateDesktop())return 2;
+    auto original=GetProcessWindowStation();
+    S name=L"SKeysTest_Clipboard_"+std::to_wstring(GetCurrentProcessId());
     auto station=CreateWindowStationW(nullptr,0,WINSTA_ALL_ACCESS,nullptr);
-    if(!station||station==interactive||!SetProcessWindowStation(station)){
-        std::cerr<<"Station creation failed "<<GetLastError()<<" station="<<(station!=nullptr)<<"\n";return 1;
-    }
+    if(!station||station==original||!SetProcessWindowStation(station))return 1;
     auto desk=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
-    if(!desk||!SetThreadDesktop(desk))return 2;
+    if(!desk||!SetThreadDesktop(desk)||!sktest::privateDesktop())return 2;
     USEROBJECTFLAGS flags{};DWORD len=0;
     if(!GetUserObjectInformationW(GetProcessWindowStation(),UOI_FLAGS,&flags,sizeof(flags),&len)||
         (flags.dwFlags&WSF_VISIBLE)){

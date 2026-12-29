@@ -80,22 +80,25 @@ struct Handle {
     void close(){if(h&&h!=INVALID_HANDLE_VALUE)CloseHandle(h);h=nullptr;}
     ~Handle(){close();}
 };
+#include "rollback.hpp"
 // Staging always uses an exclusive, new, same-directory temporary name.
 // Keep a read handle denying writes until the verified image has started.
 struct Package {
     Release release;
     fs::path target,staged;
     Handle lock;
-    bool signedFile=false;
+    bool signedFile=false,rollback=false;
     ~Package(){discard();}
     void discard(){
         lock.close();
         if(!staged.empty()){DeleteFileW(staged.c_str());staged.clear();}
     }
-    S stage(const Bytes& payload,const fs::path& installed,View current=SK_VERSION){
+    S stage(const Bytes& payload,const fs::path& installed,View current=SK_VERSION,bool restore=false){
         discard();
+        rollback=restore;
         Version previous{};
-        if(!parseVersion(current,previous)||!release.newer(current)||!verifyBytes(payload,release))
+        if(!parseVersion(current,previous)||!verifyBytes(payload,release)||
+           !(restore?approvedOlder(release,current):release.newer(current)))
             return L"Gói cập nhật không đúng phiên bản, kích thước hoặc SHA-256.";
         if(!allowedPath(installed)||!regular(installed)||!product(installed,previous))
             return L"Không xác định được bản đang chạy. Hãy tải bản mới từ GitHub.";
@@ -148,7 +151,7 @@ struct Restart {
     }
     S start(Package& p){
         Version installed{};
-        if(!parseVersion(SK_VERSION,installed)||!p.release.newer()||p.target!=executable()||
+        if(!parseVersion(SK_VERSION,installed)||!(p.rollback?approvedOlder(p.release,SK_VERSION):p.release.newer())||p.target!=executable()||
            !product(p.target,installed)||!p.sameFile(p.staged)||!p.pinned())
             return L"Tệp đã thay đổi. Hãy kiểm tra cập nhật lại.";
         const S id=nonce();if(id.empty())return L"Không tạo được mã phiên cập nhật.";
@@ -183,7 +186,7 @@ struct Restart {
 };
 // Only a live parent holding the one-off event can request a handover.
 // No file path or executable to run is taken from the command line.
-inline bool resume(const S& args){
+inline bool resume(const S& args,const fs::path& dataDir={},S* result=nullptr){
     auto pos=args.find(L' ',10);
     if(pos==S::npos||pos<=10||pos>20)return false;
     auto pid=args.substr(10,pos-10),id=args.substr(pos+1);
@@ -199,7 +202,20 @@ inline bool resume(const S& args){
     if(!QueryFullProcessImageNameW(parent.h,0,origin,&length)||
        (_wcsicmp(origin,here.c_str())&&_wcsicmp(origin,old.c_str()))||!regular(old))return false;
     if(!SetEvent(event.h)||WaitForSingleObject(parent.h,30000)!=WAIT_OBJECT_0)return false;
-    // The random sibling backup belongs to this handover only.
+    // Import the previous image only after the handover. Never trust a filename
+    // or a writable sidecar to authorize a downgrade.
+    if(!dataDir.empty()&&result){
+        *result=L"Đã cập nhật lên "+version()+L".";
+        try{
+            auto saved=keepPrevious(old,dataDir);
+            if(saved==Saved::Newer)*result=L"Đã khôi phục phiên bản "+version()+L".";
+            if(saved==Saved::Unknown)*result+=L" Bản trước không nằm trong danh sách đã xác minh.";
+            if(saved==Saved::Error){
+                *result+=L" Không lưu được bản sao. Tệp cũ còn tại "+old.wstring();
+                return true;
+            }
+        }catch(...){*result+=L" Không lưu được bản sao. Tệp cũ còn tại "+old.wstring();return true;}
+    }
     if(regular(old))DeleteFileW(old.c_str());
     return true;
 }

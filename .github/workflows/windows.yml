@@ -96,3 +96,20 @@ jobs:
           [[ "$TAG" != "$latest" && "$(printf '%s\n%s\n' "$latest" "$TAG" | sort -V | tail -1)" = "$TAG" ]]
           gh release create "$TAG" S-Keys.exe --target "$GITHUB_SHA" --title "S-Keys ${TAG#v} · Bộ gõ tiếng Việt cho Windows" --notes-file notes.md --latest
           gh release view "$TAG" --json url,assets
+
+  upgrade-and-restore:
+    needs: [verify, publish]
+    if: github.repository == 'blackcatyb/S-Keys' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Test both public releases on a private desktop in a disposable Windows VM
+        shell: cmd
+        env:
+          SK_TEST_RUNNER: ${{ runner.environment }}
+        run: Build.bat -ReleaseTest

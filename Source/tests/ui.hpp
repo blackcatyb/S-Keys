@@ -434,6 +434,31 @@ int uiTest(){
             eq(IsWindowVisible(u->child(UpdateInstall))?u->get(UpdateInstall):L"missing",L"Cài và mở lại");
             SendMessageW(u->child(UpdateInstall),BM_CLICK,0,0);
             eq(u->updater.restart.waiting()?L"restart":L"no restart",L"no restart");
+            u->updater.tag=L"v"+version();u->updater.previous=L"v1.8.10";
+            u->updater.notes=updates::plainNotes(asset(34));
+            u->updater.progress=100;u->updater.count=L"8,0 / 8,0 MB  ·  100%";
+            u->command(UpdateDetails,BN_CLICKED);
+            eq(u->get(UpdateLabel),L"Thay đổi trong v"+version());
+            eq(u->get(UpdateRestore),L"Khôi phục v1.8.10");
+            eq(numberText(int(SendMessageW(u->child(UpdateProgress),PBM_GETPOS,0,0))),L"100");
+            eq(u->get(UpdateNotes).find(L"Khôi phục")!=S::npos?L"notes":L"bad",L"notes");
+            RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
+            capture(h,"ready-update");
+            u->command(UpdateLater,BN_CLICKED);
+            eq(u->opts.deferredRelease,L"v"+version());
+            eq(u->updater.ready()?L"ready":L"later",L"later");
+            u->updater.task=std::make_unique<updates::Task>();
+            u->updater.task->available=true;
+            u->command(UpdateSkip,BN_CLICKED);eq(u->opts.skippedRelease,L"v"+version());
+            u->opts.skippedRelease.clear();
+            u->updater.status=L"Đang tải bản thử từ GitHub…";u->updater.progress=63;
+            u->updater.count=L"5,0 / 8,0 MB  ·  63%";u->updateControls();
+            eq(numberText(int(SendMessageW(u->child(UpdateProgress),PBM_GETPOS,0,0))),L"63");
+            RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
+            capture(h,"progress-update");
+            u->updater.previous.clear();u->updater.progress=0;u->updater.tag.clear();
+            u->updater.count.clear();u->updater.notes.clear();u->updater.status.clear();
+            u->command(UpdateBack,BN_CLICKED);eq(numberText(u->page),L"6");
             u->updater.stop();u->updater.status.clear();u->updateControls();
             SetFocus(u->child(UpdateCheck));
         }
@@ -457,7 +482,7 @@ int uiTest(){
     }
     u->show(5);SendMessageW(u->child(Night),BM_CLICK,0,0);
     eq(u->opts.dark?L"dark":L"light",L"dark");
-    for(int i:{0,1,4,5,6,7}){
+    for(int i:{0,1,4,5,6,7,13}){
         u->show(i);
         RedrawWindow(h,nullptr,nullptr,RDW_ALLCHILDREN|RDW_INVALIDATE|RDW_UPDATENOW);
         capture(h,"page"+std::to_string(i+10));

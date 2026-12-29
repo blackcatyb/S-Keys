@@ -38,5 +38,7 @@ END
 29 RCDATA "Include/context.txt"
 32 RCDATA "Include/english.txt"
 33 RCDATA "Include/CMUdict-LICENSE.txt"
+34 RCDATA "Include/whats-new.txt"
+35 RCDATA "tmp/build/rollback.txt"
 27 RCDATA "tmp/build/SKeysTSF64.dll"
 28 RCDATA "tmp/build/SKeysTSF32.dll"

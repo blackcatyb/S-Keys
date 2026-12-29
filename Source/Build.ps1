@@ -1,4 +1,4 @@
-﻿param([string]$Version, [string]$Changes, [switch]$UItest)
+﻿param([string]$Version, [string]$Changes, [switch]$UItest, [switch]$Isolated, [switch]$ReleaseTest)
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 $build=(New-Item -ItemType Directory -Force 'tmp\build').FullName
@@ -22,6 +22,31 @@ if (!(Test-Path "$tool\clang++.exe")) {
 }
 $env:PATH=$tool+';'+$env:PATH
 $encoding=New-Object System.Text.UTF8Encoding($false)
+if(!$Isolated){
+    & "$tool\clang++.exe" -std=c++17 -municode -Wall -Wextra -Werror -static -O1 Source/tests/isolated.cpp -o "$build\isolated.exe" -luser32 -ladvapi32
+    if($LASTEXITCODE){throw 'Could not compile desktop isolation launcher'}
+    if($ReleaseTest){
+        if($env:GITHUB_ACTIONS -ne 'true' -or $env:SK_TEST_RUNNER -ne 'github-hosted'){throw 'Use a disposable hosted VM for the full release test'}
+        & "$build\isolated.exe" release-test
+        $result=$LASTEXITCODE
+        if(Test-Path "$build\release-test.log"){Get-Content -LiteralPath "$build\release-test.log" -Encoding utf8}
+        if($result){throw "Isolated live test failed ($result)"}
+        exit 0
+    }
+    $env:SK_BUILD_VERSION=$Version
+    $env:SK_BUILD_NOTES=$Changes
+    $env:SK_BUILD_UI=if($UItest){'1'}else{'0'}
+    & "$build\isolated.exe" build
+    $result=$LASTEXITCODE
+    if(Test-Path "$build\isolated.log"){Get-Content -LiteralPath "$build\isolated.log" -Encoding utf8}
+    if($result){throw "Isolated build failed ($result)"}
+    exit 0
+}
+& "$build\isolated.exe" check
+if($LASTEXITCODE){throw 'Aborting tests outside the private desktop'}
+$Version=$env:SK_BUILD_VERSION
+$Changes=$env:SK_BUILD_NOTES
+$UItest=$env:SK_BUILD_UI -eq '1'
 $verFile=Join-Path $PSScriptRoot 'version.h'
 $previous=[IO.File]::ReadAllText($verFile)
 $existing=[regex]::Match($previous,'SK_VERSION "([0-9.]+)"').Groups[1].Value
@@ -36,6 +61,20 @@ if($Changes -match '[\r\n]'){throw 'Keep the update on one line'}
 try {
     $contents=('#define SK_FILEVER '+$Version.Replace('.',',')+",0"+[Environment]::NewLine+'#define SK_VERSION "'+$Version+'"'+[Environment]::NewLine)
     [IO.File]::WriteAllText($verFile,$contents,$encoding)
+    # Pin earlier approved EXE hashes only. A current release must never hash itself.
+    $pins="S-Keys v1"+[Environment]::NewLine
+    Get-ChildItem -LiteralPath 'docs/releases' -File -Filter 'v*.md' | Sort-Object Name | ForEach-Object {
+        if($_.BaseName -match '^v(\d{1,4}\.\d{1,4}\.\d{1,4})$'){
+            $past=$Matches[1]
+            if([version]$past -lt [version]$Version){
+                $note=[IO.File]::ReadAllText($_.FullName)
+                if($note -match '(?m)^SHA-256 +([A-Fa-f0-9]{64})\r?$'){
+                    $pins+=$past+' '+$Matches[1].ToLowerInvariant()+[Environment]::NewLine
+                }
+            }
+        }
+    }
+    [IO.File]::WriteAllText("$build\rollback.txt",$pins,$encoding)
     & .\Source\Icon\Build-Ico.bat
     if($LASTEXITCODE){throw 'Icon build failed'}
     foreach($bits in @(64,32)){
