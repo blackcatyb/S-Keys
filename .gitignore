@@ -1,0 +1,14 @@
+/tmp/
+/Release/*.pdb
+*.obj
+*.ilk
+*.o
+*.user
+*.suo
+S-Keys.ini
+
+/Release/
+/sources/
+/output/
+/AGENTS.md
+__pycache__/

@@ -1,0 +1,42 @@
+#pragma code_page(65001)
+#include "version.h"
+1 24 "Source/S-Keys.manifest"
+10 ICON "Source/Icon/Windows.ico"
+11 ICON "Source/Icon/S-Keys.ico"
+30 RCDATA "Source/Icon/navigation-1.8.1.png"
+31 RCDATA "Source/Icon/navigation-1.8.2.png"
+20 RCDATA "Include/vocabulary.txt"
+21 RCDATA "Include/phrases.txt"
+22 RCDATA "Include/corrections.txt"
+23 RCDATA "Include/NOTICE.txt"
+1 VERSIONINFO
+FILEVERSION SK_FILEVER
+PRODUCTVERSION SK_FILEVER
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "CompanyName", "Vũ Hà Sơn\0"
+   VALUE "FileDescription", "S-Keys - Bộ gõ tiếng Việt\0"
+   VALUE "FileVersion", SK_VERSION
+   VALUE "ProductName", "S-Keys\0"
+   VALUE "ProductVersion", SK_VERSION
+   VALUE "OriginalFilename", "S-Keys.exe\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END
+24 RCDATA "Include/LLVM-LICENSE.txt"
+25 RCDATA "Include/administration.txt"
+26 RCDATA "Include/autocorrect.txt"
+29 RCDATA "Include/context.txt"
+32 RCDATA "Include/english.txt"
+33 RCDATA "Include/CMUdict-LICENSE.txt"
+27 RCDATA "tmp/build/SKeysTSF64.dll"
+28 RCDATA "tmp/build/SKeysTSF32.dll"

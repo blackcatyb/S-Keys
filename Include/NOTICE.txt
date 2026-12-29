@@ -1,0 +1,16 @@
+S-Keys – Dữ liệu từ điển
+english.txt dùng mục từ CMUdict của Carnegie Mellon University, bản 74790861f652b15e4ac49015a90074ad62a27690.
+https://github.com/cmusphinx/cmudict
+S-Keys bỏ phần phát âm, loại trùng, lọc các chuỗi dễ lẫn với Telex và bổ sung thuật ngữ tin học. Xem toàn văn bản quyền và điều kiện sử dụng tại Hỗ trợ → Giấy phép CMUdict hoặc Include/CMUdict-LICENSE.txt.
+
+vocabulary.txt là danh sách mục từ đã lọc, chuẩn hóa NFC và loại trùng. Không gồm định nghĩa, bản dịch hay ví dụ. Tác giả nguồn là cộng đồng đóng góp Wiktionary tiếng Anh, qua Kaikki.org / Wiktextract của Tatu Ylönen.
+https://kaikki.org/dictionary/Vietnamese/index.html
+https://en.wiktionary.org/wiki/Wiktionary:Copyrights
+Để xem lịch sử tác giả từng mục, mở https://en.wiktionary.org/wiki/ theo sau là mục từ, rồi chọn View history.
+Dữ liệu phái sinh được chia sẻ theo Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+Nguồn JSONL nén SHA-256 6adcb83f6a00e17ee2f3f658f7da61e38fd90ceabaa8a5f9bd4d2500cc40d309.
+Tạo lại bằng python Source/prepare_dictionary.py tmp/vi.jsonl.gz từ thư mục gốc.
+Các cụm ưu tiên và cặp gợi ý bổ sung trong phrases.txt, administration.txt, autocorrect.txt và corrections.txt được biên soạn cho S-Keys.
+Từ 1.6.0, context.txt gồm các ngữ cảnh gợi ý do dự án S-Keys biên soạn. Các cặp trong autocorrect.txt và corrections.txt được mở rộng từ vocabulary.txt và các cặp do dự án biên soạn. Source/expand_dictionary.py dùng số lần xuất hiện trong ví dụ của cùng bản trích xuất Wiktionary để ưu tiên cụm từ, tạo biến thể chính tả và lọc trùng. Không đóng gói các câu ví dụ. Hai danh sách cặp sai và đúng được chia sẻ theo CC BY-SA 4.0 như trên.
+Bản 1.2.0 bổ sung cặp sai và đúng theo các dạng nhầm dấu, âm đầu, âm cuối và gõ phím. Các cặp được biên soạn cho S-Keys, không phải thống kê tần suất.

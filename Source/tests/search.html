@@ -1,0 +1,31 @@
+<!doctype html><html lang="vi"><meta charset=utf-8><title>SKTOKEN</title>
+<style>body{max-width:600px;margin:10vh auto;font:18px "Segoe UI"}input,textarea{display:block;width:90%;padding:10px;margin:8px 0;font:20px "Segoe UI"}</style>
+<h2>S-Keys · Kiểm tra ô tìm kiếm có gợi ý</h2>
+<textarea id="search" name="q" role="combobox" aria-label="Tìm kiếm" aria-autocomplete="both" aria-haspopup="listbox" aria-expanded="false" aria-controls="suggest" autocomplete="off" rows="1" autofocus></textarea>
+<div role="listbox" id="suggest" hidden></div>
+<input id="lookup" type="search" role="combobox" aria-label="Tra cứu" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+<input id="pin2" role="combobox" aria-label="PIN" aria-expanded="false">
+<input id="readonly" role="combobox" aria-label="Chỉ đọc" readonly aria-expanded="false">
+<select id="select"><option>Chọn mục</option></select>
+<textarea id="next" aria-label="Ghi chú"></textarea>
+<script>
+const tag="SKTOKEN";
+const show=()=>{
+ const e=document.activeElement;
+ const test=['search','lookup','next'].includes(e.id);
+ if(test&&e.getAttribute('role')==='combobox'){
+   const expanded=e.value.length>0;
+   e.setAttribute('aria-expanded',String(expanded));
+   suggest.hidden=!expanded;
+   suggest.replaceChildren();
+   if(expanded)for(const tail of [' tiếng Việt',' thông tin']) {
+     const el=document.createElement('div');
+     el.setAttribute('role','option');el.textContent=e.value+tail;
+     suggest.append(el);
+   }
+ }
+ document.title=tag+' | '+e.id+' | '+(test?e.value:'')+' | '+(test?e.value.length:0);
+};
+document.addEventListener('input',show);document.addEventListener('focusin',show);
+window.addEventListener('load',()=>{document.getElementById('search').focus();show()});
+</script></html>

@@ -1,2 +1,91 @@
-# S-Keys
-Bộ gõ tiếng Việt miễn phí cho Windows 10/11 x64. Hỗ trợ Telex, VNI, gõ xen tiếng Anh và tiếng Việt theo ngữ cảnh, tự sửa chính tả và từ điển cá nhân. Hoạt động ngoại tuyến, chỉ cần một tệp EXE.
+<p align="center"><img src="Source/Icon/S-Keys.png" alt="Logo S-Keys" width="84"></p>
+<h1 align="center">S-Keys · Bộ gõ tiếng Việt cho Windows</h1>
+<p align="center">Gõ Telex hoặc VNI, tự sửa chính tả và chuyển linh hoạt giữa tiếng Việt và tiếng Anh ngay trong câu.</p>
+<p align="center">
+  <a href="https://github.com/blackcatyb/S-Keys/releases/latest/download/S-Keys.exe"><b>Tải S-Keys.exe</b></a> ·
+  <a href="https://github.com/blackcatyb/S-Keys/releases">Các phiên bản</a> ·
+  <a href="docs/kiem-thu-1.8.9.md">Kết quả kiểm thử</a> ·
+  <a href="https://github.com/blackcatyb/S-Keys/issues">Báo lỗi</a>
+</p>
+<p align="center">Phiên bản <!-- current -->1.8.9 · Windows 10/11 x64 · Bản miễn phí · Hoạt động ngoại tuyến</p>
+
+## Bắt đầu trong một phút
+
+1. Tải [S-Keys.exe](https://github.com/blackcatyb/S-Keys/releases/latest/download/S-Keys.exe) và lưu ở thư mục bạn muốn dùng lâu dài. Từ điển đã nằm trong EXE. Nếu đang dùng bản cũ, nhấp phải biểu tượng **V/E** và chọn **Thoát S-Keys** trước khi thay tệp.
+2. Mở S-Keys bằng quyền người dùng thông thường. Chọn **Tiếng Việt** và **Telex** hoặc **VNI**. Tạm tắt bộ gõ tiếng Việt khác để tránh xử lý phím hai lần.
+3. Mở ô soạn thảo. Với Telex, gõ `tooi caanf guwri file cho banj` để nhận **tôi cần gửi file cho bạn**.
+
+<p align="center"><img src="docs/ui-1.8.9/panel.png" alt="Bảng điều khiển S-Keys với tùy chọn kiểu gõ, phím chuyển và tự sửa" width="480"></p>
+
+| Thao tác | Cách dùng |
+| --- | --- |
+| Đổi Việt / Anh | Nhấp trái biểu tượng **V/E** trên khay hệ thống, hoặc dùng **Ctrl + Shift** hay **Alt + Z** theo cấu hình. |
+| Mở cài đặt | Nhấp phải biểu tượng **V/E** rồi chọn **Bảng điều khiển**. |
+| Đổi cách hiểu một từ | Nhấn **Shift + Esc** trước dấu cách trong Telex hoặc Telex giản lược. Bật ghi nhớ để dùng lại lựa chọn ở lần sau. |
+| Tự sửa chính tả | Bật **Tự sửa khi nhấn Space**. Nhấn **Esc** trước dấu cách nếu muốn giữ nguyên. |
+| Hoàn tác tự sửa | Nhấn **Backspace** ngay sau khi từ vừa được sửa. |
+
+## Một chuỗi phím, hai cách đọc
+
+Khi bật nhận diện theo câu trong chế độ **V**, S-Keys xét các từ vừa gõ để quyết định nên ghép dấu hay giữ nguyên từ tiếng Anh. Các ví dụ dưới đây dùng Telex và chưa đặt lựa chọn riêng cho từng từ.
+
+| Gõ | Kết quả |
+| --- | --- |
+| `please send me a car now` | please send me a car now |
+| `thawts now` | thắt nơ |
+| `banhs test` | bánh tét |
+| `w` · `ww` · `web` | ư · w · web |
+| `wngs dungj` | ứng dụng |
+| `boor xung` rồi nhấn **Space** | bổ sung |
+
+Trong **Cài đặt khác → Gợi ý → [Từ điển Anh – Việt](docs/ui-1.8.9/page12.png)**, bạn có thể xem, sửa, ghim hoặc xóa từng lựa chọn. Từ đã ghim được ưu tiên hơn ngữ cảnh. S-Keys lưu tối đa 2.000 lựa chọn cá nhân.
+
+## Tính năng
+
+- **Gõ và sửa lỗi ngoại tuyến.** Từ điển tiếng Anh có 116.422 mục. Bộ [5.000 cặp tự sửa](docs/tu-sua-5000.md) xử lý lỗi khi kết thúc từ. Có thể bật học lỗi thường gặp và gợi ý từ tiếp theo riêng biệt.
+- **Tương thích với văn bản cũ.** Hỗ trợ Unicode, TCVN3 và VNI Windows. Có tùy chọn nhận diện phông chữ và dùng clipboard cho Unicode trong trình soạn thảo cần cách nhập này, chẳng hạn MicroStation V8i.
+- **Thiết lập theo ứng dụng.** Ghi nhớ cách nhập phù hợp với từng ứng dụng, quản lý gõ tắt và tùy chọn khởi động cùng Windows.
+
+## Dữ liệu và giới hạn
+
+Cấu hình mặc định nằm trong `D:\AppData\S-Keys`. Bạn có thể đổi thư mục trong **Cài đặt khác**. S-Keys xử lý ngữ cảnh tại máy. Phần nhận diện câu chỉ giữ ngữ cảnh tạm trong bộ nhớ. Từ bạn chọn ghi nhớ được lưu trong `S-Keys.ini`. Tránh gửi tệp cấu hình hoặc văn bản riêng tư khi [báo lỗi](https://github.com/blackcatyb/S-Keys/issues).
+
+Bộ gõ bỏ qua ô mật khẩu và mã xác thực khi nhận diện được. Ô tự vẽ, ứng dụng chạy ở quyền cao hơn và từ chuyên ngành có thể cần xử lý riêng. Nếu gặp lỗi, hãy ghi phiên bản Windows, ứng dụng, kiểu gõ, chuỗi phím mẫu, kết quả nhận được và kết quả mong muốn.
+
+**Cấu hình đề xuất** gồm Windows 10/11 x64, CPU 2 nhân, RAM 4 GB và 30 MB trống cho ứng dụng. Bản [1.8.9](https://github.com/blackcatyb/S-Keys/releases/tag/v1.8.9) chưa ký số. Có thể kiểm tra tệp đã tải bằng PowerShell trong thư mục chứa EXE.
+
+```powershell
+Get-FileHash .\S-Keys.exe -Algorithm SHA256
+```
+
+SHA-256 của **S-Keys.exe 1.8.9** (7.948.800 byte) là `7D63942F6916519BDDF0AADAB1337E3916304D2739DFCCB94037E5F32CF5C9FE`.
+
+## Biên dịch từ mã nguồn
+
+Tải [mã nguồn 1.8.9](https://github.com/blackcatyb/S-Keys/archive/refs/tags/v1.8.9.zip), giải nén và mở PowerShell tại thư mục có `Build.bat`.
+
+```powershell
+.\Build.bat -UItest
+```
+
+Lần biên dịch đầu cần Internet để tải LLVM-MinGW nếu máy chưa có bộ công cụ trong `tmp`. [Kịch bản biên dịch](Source/Build.ps1) kiểm tra SHA-256 của gói tải về, tạo biểu tượng từ [logo](Source/Icon/), biên dịch các thành phần và đóng gói vào `Release\S-Keys.exe`. Thành phần TSF x86 và x64 đang thử nghiệm. Biên dịch và kiểm thử không đăng ký TSF vào Windows.
+
+- [Source](Source/) chứa mã C++17, giao diện Windows, xử lý phím và [các bài kiểm thử](Source/tests/).
+- [Include](Include/) chứa từ điển và thông báo bản quyền. Xem [nguồn dữ liệu](Include/NOTICE.txt), [CMUdict](Include/CMUdict-LICENSE.txt) và [LLVM](Include/LLVM-LICENSE.txt).
+- [Báo cáo 1.8.9](docs/kiem-thu-1.8.9.md) ghi nhận 133.505 kiểm tra lõi, 452 kiểm tra giao diện, 97 kiểm tra clipboard và 10.000 lượt tự sửa, hoàn tác bằng Telex và VNI đều đạt. Thử nghiệm Word, Excel và Chrome dùng phím mô phỏng trong cửa sổ thật với dữ liệu thử riêng.
+
+## Lịch sử cập nhật
+
+<!-- updates -->
+
+### 1.8.9 · 28/12/2026
+
+- Nhận diện Anh – Việt theo ngữ cảnh câu, ghi nhớ cách gõ từng từ bằng Shift + Esc và thêm trang quản lý từ điển Anh – Việt cá nhân.
+
+**Đề xuất tiếp theo** là cho phép đặt ngoại lệ theo cụm từ để giữ nguyên `send now` ngay cả khi đã ghim `now` thành **nơ**.
+
+## Hỗ trợ
+
+**Vũ Hà Sơn** · [vuhason91@gmail.com](mailto:vuhason91@gmail.com) · [GitHub Issues](https://github.com/blackcatyb/S-Keys/issues)
+
+S-Keys là **bản miễn phí**. Tác giả chưa công bố giấy phép riêng cho mã nguồn S-Keys. Các thành phần và dữ liệu bên thứ ba giữ điều kiện sử dụng tương ứng.

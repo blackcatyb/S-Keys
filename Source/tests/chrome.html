@@ -1,0 +1,18 @@
+<!doctype html><html lang="vi"><meta charset=utf-8><title>SKTOKEN</title>
+<style>body{max-width:660px;margin:10vh auto;color:#123743;font:18px "Segoe UI"}input,textarea{display:block;width:90%;padding:12px;margin:12px 0;font:20px "Segoe UI"}</style>
+<h2>S-Keys · Kiểm tra trên Chrome</h2>
+<label>Ghi chú<textarea id="plain" rows="3" autofocus></textarea></label>
+<label>Tiêu đề<input id="line"></label><label>Mật khẩu thử (để trống)<input id="secret" type=password autocomplete="off"></label>
+<label>Tìm kiếm<input type="search" id="find"></label>
+<div contenteditable="true" id="rich" aria-label="Soạn thảo" style="border:1px solid gray;padding:8px"></div>
+<div role="textbox" contenteditable="true" aria-multiline="true" id="chat" aria-label="Nhắn tin" style="border:1px solid gray;padding:8px"></div>
+<label>Ghi chú địa chỉ<input id="shippingAddress"></label>
+<label>Mô tả<input id="typingArea"></label>
+<div id="richInput" class="rich-input empty" contenteditable="true" style="border:1px solid gray;padding:8px"><div><br></div></div>
+<div id="composer" class="ProseMirror ProseMirror-focused" role="textbox" aria-label="Hỏi ChatGPT" contenteditable="true" style="border:1px solid gray;padding:8px"><p><br></p></div>
+<label>OTP<input id="otp" autocomplete="one-time-code"></label>
+<script>
+const active = () => document.title = "SKTOKEN | " + document.activeElement.id+" | "+plain.value+" | "+line.value+" | size="+plain.value.length+" | test="+(document.activeElement.matches('#plain,#line,#find,#chat,#rich,#shippingAddress,#typingArea,#richInput,#composer')?(document.activeElement.value??document.activeElement.textContent):'');
+document.addEventListener("focusin", active); document.addEventListener("input", active);
+window.addEventListener("load",()=>{plain.focus();active()});
+</script></html>
